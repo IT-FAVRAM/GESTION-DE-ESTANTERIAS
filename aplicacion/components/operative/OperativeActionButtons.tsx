@@ -75,6 +75,11 @@ const OperativeActionButtons: React.FC<OperativeActionButtonsProps> = ({ engine,
           <BTN.mover.Icon className={iconCls} aria-hidden /> {BTN.mover.label}
         </button>
       )}
+      {a.bajarMaterial && (
+        <button onClick={() => engine.startBajarMaterial()} className={`${base} ${BTN.bajarMaterial.cls}`}>
+          <BTN.bajarMaterial.Icon className={iconCls} aria-hidden /> {BTN.bajarMaterial.label}
+        </button>
+      )}
       {a.reubicar && (
         <button onClick={() => engine.startAction('reubicar')} className={`${base} ${BTN.reubicar.cls}`}>
           <BTN.reubicar.Icon className={iconCls} aria-hidden /> {BTN.reubicar.label}
@@ -88,11 +93,6 @@ const OperativeActionButtons: React.FC<OperativeActionButtonsProps> = ({ engine,
       {a.avisar !== 'none' && (
         <button onClick={() => engine.startAction('avisar')} className={`${base} ${BTN.avisar.cls}`}>
           <BTN.avisar.Icon className={iconCls} aria-hidden /> {BTN.avisar.label}
-        </button>
-      )}
-      {a.bajarMaterial && (
-        <button onClick={() => engine.startBajarMaterial()} className={`${base} ${BTN.bajarMaterial.cls}`}>
-          <BTN.bajarMaterial.Icon className={iconCls} aria-hidden /> {BTN.bajarMaterial.label}
         </button>
       )}
     </div>
