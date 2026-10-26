@@ -17,6 +17,23 @@ const normalizeShelfCodeForSearch = (shelfCode: string): string => {
   return normalized;
 };
 
+/**
+ * PRE (Prensas) y MEC (Mecanizado) son UNA sola estantería física con dos
+ * colecciones en Firestore: 001-009 viven en PRE y 014-046 en MEC. El cliente
+ * puede mandar cualquiera de las dos (vista combinada), así que la colección
+ * real se decide aquí por la posición; si no, se crean docs huérfanos
+ * (p.ej. PRE/019) que la pantalla no pinta pero sí cuentan como "para retirar".
+ */
+const physicalShelfFor = (shelfCode: string, position: string): string => {
+  const sc = normalize(shelfCode);
+  if (sc !== 'PRE' && sc !== 'MEC' && sc !== 'PME') return sc;
+  const pos = String(position || '').trim();
+  const n = /^\d+$/.test(pos) ? parseInt(pos, 10) : NaN;
+  if (n >= 14 && n <= 46) return 'MEC';
+  if (n >= 1 && n <= 9) return 'PRE';
+  return sc === 'PME' ? 'PRE' : sc;
+};
+
 const isSameIdentity = (
   item: any,
   barcode: string,
@@ -389,12 +406,13 @@ export const shelfOperate = functions.https.onCall(async (data: any, context: an
     if (!position || !articleCode || (!orderFab && !subcontratacion)) {
       throw new functions.https.HttpsError('invalid-argument', 'Datos incompletos para ubicar.');
     }
-    const locationId = `${shelfCode}-${position}`;
+    const physShelf = physicalShelfFor(shelfCode, position);
+    const locationId = `${physShelf}-${position}`;
     const aggregateKey = `${normalize(articleCode)}__${normalize(orderFab)}`;
-    const locRef = db.collection('shelves').doc(shelfCode).collection('locations').doc(position);
+    const locRef = db.collection('shelves').doc(physShelf).collection('locations').doc(position);
     const presenceRef = db.collection('items').doc();
     const aggregateRef = db.collection('itemAggregates').doc(aggregateKey);
-    const twinLocRef = twinLocRefFor(db, shelfCode, position);
+    const twinLocRef = twinLocRefFor(db, physShelf, position);
     await db.runTransaction(async (tx) => {
       const [locSnap, aggregateSnap, twinSnap] = await Promise.all([
         tx.get(locRef),
@@ -411,8 +429,8 @@ export const shelfOperate = functions.https.onCall(async (data: any, context: an
       // Espejo a la estantería gemela si es una urgente compartida (URG MEC-PRE).
       mirrorAppend(tx, twinLocRef, twinSnap, position, newItem);
       // ✅ FIX #6: Usar shelfCodes array para soportar ubicaciones compartidas
-      const shelfCodes = getShelfCodesForPosition(shelfCode, position);
-      const normalizedShelfCode = normalizeShelfCodeForSearch(shelfCode);
+      const shelfCodes = getShelfCodesForPosition(physShelf, position);
+      const normalizedShelfCode = normalizeShelfCodeForSearch(physShelf);
       tx.set(presenceRef, { presenceId: presenceRef.id, aggregateKey, articleCode, orderFab, locationIds: [locationId], shelfCode: normalizedShelfCode, shelfCodes, locatedBy: operarioId, locatedByName: operarioName, locatedAt: now, active: true, ...(subcontratacion ? { subcontratacion: true } : {}) });
       if (aggregateSnap.exists) {
         const aggregate = aggregateSnap.data() as any;
@@ -483,11 +501,11 @@ export const shelfOperate = functions.https.onCall(async (data: any, context: an
 
       // Pre-build all refs and pre-read all docs before any writes
       const locRefs = positions.map((pos: string) =>
-        db2.collection('shelves').doc(shelfCode).collection('locations').doc(pos)
+        db2.collection('shelves').doc(physicalShelfFor(shelfCode, pos)).collection('locations').doc(pos)
       );
       const presenceRefs = positions.map(() => db2.collection('items').doc());
       // Refs gemelas (urgentes compartidas) en paralelo a positions; null si no aplica.
-      const twinLocRefs = positions.map((pos: string) => twinLocRefFor(db2, shelfCode, pos));
+      const twinLocRefs = positions.map((pos: string) => twinLocRefFor(db2, physicalShelfFor(shelfCode, pos), pos));
       const [aggregateSnap, ...restSnaps] = await Promise.all([
         tx.get(aggregateRef),
         ...locRefs.map((ref: any) => tx.get(ref)),
@@ -509,7 +527,8 @@ export const shelfOperate = functions.https.onCall(async (data: any, context: an
 
       for (let i = 0; i < positions.length; i++) {
         const position = positions[i];
-        const locationId = `${shelfCode}-${position}`;
+        const physShelf = physicalShelfFor(shelfCode, position);
+        const locationId = `${physShelf}-${position}`;
         const locRef = locRefs[i];
         const locSnap = locSnaps[i];
         const presenceRef = presenceRefs[i];
@@ -536,8 +555,8 @@ export const shelfOperate = functions.https.onCall(async (data: any, context: an
         mirrorAppend(tx, twinLocRefs[i], twinSnapsByIndex[i] as any, position, locationItem, pendingItemsByPath);
 
         // ✅ FIX #6: Usar shelfCodes array para soportar ubicaciones compartidas
-        const shelfCodes = getShelfCodesForPosition(shelfCode, position);
-        const normalizedShelfCode = normalizeShelfCodeForSearch(shelfCode);
+        const shelfCodes = getShelfCodesForPosition(physShelf, position);
+        const normalizedShelfCode = normalizeShelfCodeForSearch(physShelf);
         const presenceDoc: any = { presenceId: presenceRef.id, aggregateKey, articleCode, orderFab, locationIds: [locationId], shelfCode: normalizedShelfCode, shelfCodes, locatedBy: operarioId, locatedByName: operarioName, locatedAt: now, active: true };
         if (importe !== undefined) presenceDoc.unitCost = importe;
         if (cantidad !== undefined) presenceDoc.quantity = cantidad;

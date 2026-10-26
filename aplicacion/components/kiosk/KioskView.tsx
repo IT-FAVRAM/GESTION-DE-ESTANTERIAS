@@ -206,7 +206,7 @@ const KioskView: React.FC = () => {
         {showDeviceInfo && (
           <DeviceInfoModal deviceId={deviceId} onClose={() => setShowDeviceInfo(false)} />
         )}
-        {showHelp && <KioskHelpModal onClose={() => setShowHelp(false)} />}
+        {showHelp && <KioskHelpModal bajarMaterial={!!config.actions.bajarMaterial} onClose={() => setShowHelp(false)} />}
       </div>
     );
   }
@@ -295,7 +295,7 @@ const KioskView: React.FC = () => {
         {showDeviceInfo && (
           <DeviceInfoModal deviceId={deviceId} onClose={() => setShowDeviceInfo(false)} />
         )}
-        {showHelp && <KioskHelpModal onClose={() => setShowHelp(false)} />}
+        {showHelp && <KioskHelpModal bajarMaterial={!!config.actions.bajarMaterial} onClose={() => setShowHelp(false)} />}
       </div>
     );
   }
@@ -361,7 +361,7 @@ const KioskView: React.FC = () => {
       {showDeviceInfo && (
         <DeviceInfoModal deviceId={deviceId} onClose={() => setShowDeviceInfo(false)} />
       )}
-      {showHelp && <KioskHelpModal onClose={() => setShowHelp(false)} />}
+      {showHelp && <KioskHelpModal bajarMaterial={!!config.actions.bajarMaterial} onClose={() => setShowHelp(false)} />}
     </div>
   );
 };

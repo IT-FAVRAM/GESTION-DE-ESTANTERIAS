@@ -16,7 +16,7 @@ async function configureRepasadoKiosk() {
   const db = admin.firestore();
 
   const DEVICE_ID = 'REPASADO-1781607300422'; // Kiosko Repasado
-  const ALLOWED_SHELVES = ['REP', 'SXP']; // Repasado, Soldadura Puntos
+  const ALLOWED_SHELVES = ['REP', 'SXP', 'BOM', 'SOL', 'CS', 'RSO']; // Repasado, Soldadura Puntos, BOM, Soldadura, Carro Soldadura, Robot Soldadura
 
   console.log('🔧 Configurando kiosko de Repasado...');
   console.log('='.repeat(60));

@@ -130,9 +130,9 @@ export function buildOperativeConfig(
           mover: true,
           reubicar: false,
           almacen: ALMACEN_FEATURE_ENABLED && isPintura(lockedShelfCode, section) ? 'pintura' : 'none',
-          // Kioskos (OPERARIO): sin botón AVISAR — solo UBICAR / RETIRAR / MOVER.
+          // Kioskos (OPERARIO): sin botón AVISAR. BAJAR MATERIAL avisa al carretillero de bajar material a la estantería del kiosko.
           avisar: 'none',
-          bajarMaterial: ['SOLDADURA', 'PLEGADORA'].includes(String(section || '').toUpperCase()),
+          bajarMaterial: true,
         },
         ubicar: { askMultiArticle: true, allowMultiSection: false },
         retirar: { askSectionFirst: false },

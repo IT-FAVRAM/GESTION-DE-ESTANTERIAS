@@ -143,15 +143,27 @@ const RackSlot: React.FC<RackSlotProps> = ({
   let emptyColor = 'rgba(148,163,184,0.7)';
   let badgeEl: React.ReactNode = null;
 
+  // Accesibilidad (daltonismo rojo/verde): colores muy saturados + pistas que no dependen
+  // del color (borde grueso y ✓ en la seleccionada, rayas y borde grueso en las urgentes).
+  let borderWidth = 1;
   if (isSelected) {
-    wrapBg = 'rgba(224,242,254,0.9)';
-    wrapBorder = 'rgba(14,165,233,0.7)';
-    wrapShadow = '0 0 0 2px rgba(14,165,233,0.4), inset 0 1px 3px rgba(0,0,0,0.04)';
-    itemBg = 'rgba(186,230,253,0.8)';
-    artColor = '#0c4a6e';
-    ofColor = '#075985';
-    posColor = 'rgba(14,165,233,0.9)';
-    emptyColor = 'rgba(14,165,233,0.5)';
+    wrapBg = '#4ade80';
+    wrapBorder = '#047857';
+    borderWidth = 3;
+    wrapShadow = '0 0 0 3px #065f46, 0 0 16px rgba(5,150,105,0.75)';
+    itemBg = '#f0fdf4';
+    artColor = '#022c22';
+    ofColor = '#064e3b';
+    posColor = '#022c22';
+    emptyColor = '#064e3b';
+    badgeEl = (
+      <span
+        className="rack-badge"
+        style={{ fontWeight: 900, background: '#065f46', color: '#fff', borderRadius: 2, padding: '1px 5px', lineHeight: 1.4, flexShrink: 0 }}
+      >
+        ✓
+      </span>
+    );
   } else if (isHighlighted) {
     // Resultado de búsqueda: celda resaltada en ROSA.
     wrapBg = 'rgba(253,242,248,0.95)';
@@ -163,22 +175,23 @@ const RackSlot: React.FC<RackSlotProps> = ({
     posColor = 'rgba(236,72,153,0.95)';
     emptyColor = 'rgba(236,72,153,0.55)';
   } else if (isUrgent) {
-    wrapBg = isEmpty ? 'rgba(255,241,242,0.9)' : 'rgba(254,226,226,0.95)';
-    wrapBorder = isEmpty ? 'rgba(239,68,68,0.35)' : 'rgba(239,68,68,0.65)';
-    wrapShadow = isEmpty
-      ? 'inset 0 1px 3px rgba(0,0,0,0.04)'
-      : '0 0 0 1.5px rgba(239,68,68,0.4), inset 0 1px 3px rgba(0,0,0,0.04)';
-    itemBg = 'rgba(254,202,202,0.8)';
-    artColor = '#7f1d1d';
-    ofColor = '#991b1b';
-    posColor = 'rgba(239,68,68,0.8)';
-    emptyColor = 'rgba(239,68,68,0.4)';
+    wrapBg = isEmpty
+      ? 'repeating-linear-gradient(135deg, #fecaca, #fecaca 8px, #fda4af 8px, #fda4af 16px)'
+      : 'repeating-linear-gradient(135deg, #fca5a5, #fca5a5 8px, #f87171 8px, #f87171 16px)';
+    wrapBorder = '#b91c1c';
+    borderWidth = 2;
+    wrapShadow = '0 0 0 2px rgba(185,28,28,0.75)';
+    itemBg = '#fff1f2';
+    artColor = '#450a0a';
+    ofColor = '#7f1d1d';
+    posColor = '#7f1d1d';
+    emptyColor = '#7f1d1d';
     badgeEl = (
       <span
         className="rack-badge"
         style={{
           display: 'flex', alignItems: 'center', gap: 3, padding: '1px 5px',
-          fontWeight: 900, background: '#dc2626',
+          fontWeight: 900, background: '#991b1b',
           color: '#fff', borderRadius: 2, textTransform: 'uppercase', letterSpacing: '0.05em',
           lineHeight: 1.4, flexShrink: 0,
         }}
@@ -237,7 +250,7 @@ const RackSlot: React.FC<RackSlotProps> = ({
         flexDirection: 'column',
         minHeight,
         background: isDragOver ? 'rgba(52,211,153,0.15)' : wrapBg,
-        border: isDragOver ? '2px solid rgba(52,211,153,0.8)' : `1px solid ${wrapBorder}`,
+        border: isDragOver ? '2px solid rgba(52,211,153,0.8)' : `${borderWidth}px solid ${wrapBorder}`,
         borderRadius: 3,
         overflow: 'hidden',
         boxShadow: isDragOver ? '0 0 0 2px rgba(52,211,153,0.4)' : wrapShadow,
@@ -329,9 +342,9 @@ const RackSlot: React.FC<RackSlotProps> = ({
           style={{
             height: '100%',
             width: isEmpty ? '0%' : `${Math.min((items.length / 3) * 100, 100)}%`,
-            background: isSelected ? 'rgba(34,211,238,0.9)'
+            background: isSelected ? '#059669'
               : isHighlighted ? 'rgba(236,72,153,0.95)'
-              : isUrgent ? 'rgba(239,68,68,0.85)'
+              : isUrgent ? '#dc2626'
               : (isTechReview || isAluminio) ? 'rgba(245,158,11,0.85)'
               : items.length <= 1 ? 'rgba(16,185,129,0.9)'
               : items.length === 2 ? 'rgba(245,158,11,0.85)'

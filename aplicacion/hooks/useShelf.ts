@@ -147,7 +147,18 @@ export const useShelf = (shelfCode: string): UseShelfReturn => {
       const recombine = () => {
         // URG MEC-PRE se refleja en ambas colecciones; conservar solo la entrada de PRE.
         const filteredMecLocs = mecLocs.filter((l) => !l.position.startsWith('URG MEC-PRE'));
-        const combined = [...preLocs, ...filteredMecLocs];
+        // Cada posición numérica solo es válida en su colección (001-009 PRE,
+        // 014-046 MEC). Un doc en la colección equivocada (huérfano) no debe
+        // pisar ni duplicar la celda real.
+        const inWrongShelf = (l: ShelfLocationState, shelf: 'PRE' | 'MEC'): boolean => {
+          if (!/^\d+$/.test(l.position)) return false;
+          const n = parseInt(l.position, 10);
+          return shelf === 'PRE' ? n >= 14 && n <= 46 : n >= 1 && n <= 9;
+        };
+        const combined = [
+          ...preLocs.filter((l) => !inWrongShelf(l, 'PRE')),
+          ...filteredMecLocs.filter((l) => !inWrongShelf(l, 'MEC')),
+        ];
         combined.sort((a, b) => {
           const numA = parseInt(a.position, 10);
           const numB = parseInt(b.position, 10);
@@ -230,6 +241,13 @@ export const useShelf = (shelfCode: string): UseShelfReturn => {
 
   /** Resolves the physical shelf code for a position (handling combined views like PRE) */
   const getTargetShelf = useCallback((position: string): string => {
+    // PRE+MEC son una sola estantería: la colección la decide la posición, nunca
+    // "el primer doc que coincida" (un doc huérfano PRE/019 desviaba las altas).
+    if (shelfCode === 'PRE') {
+      const posNum = /^\d+$/.test(position.trim()) ? parseInt(position, 10) : NaN;
+      if (posNum >= 14 && posNum <= 46) return 'MEC';
+      if (posNum >= 1 && posNum <= 9) return 'PRE';
+    }
     const loc = locations.find((l) => l.position === position);
     if (loc) {
       const dashIdx = loc.locationId.indexOf('-');

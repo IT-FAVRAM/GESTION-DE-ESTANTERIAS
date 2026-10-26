@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeftRight, Package, PackageMinus, Search, X } from 'lucide-react';
+import { ArrowDownToLine, ArrowLeftRight, Package, PackageMinus, Search, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 /**
@@ -72,11 +72,30 @@ const SECTIONS: HelpSection[] = [
   },
 ];
 
+/** Solo en kioskos con el botón BAJAR MATERIAL (config.actions.bajarMaterial). */
+const BAJAR_MATERIAL_SECTION: HelpSection = {
+  title: 'BAJAR MATERIAL',
+  icon: ArrowDownToLine,
+  head: 'bg-amber-600 text-white',
+  num: 'bg-amber-100 text-amber-800',
+  steps: [
+    'Pulsa BAJAR MATERIAL',
+    'Pulsa SÍ, AVISAR',
+    'Óscar recibe el aviso y te lo baja',
+  ],
+};
+
 interface KioskHelpModalProps {
   onClose: () => void;
+  /** Muestra la tarjeta BAJAR MATERIAL (kioskos que tienen ese botón). */
+  bajarMaterial?: boolean;
 }
 
-const KioskHelpModal: React.FC<KioskHelpModalProps> = ({ onClose }) => (
+const KioskHelpModal: React.FC<KioskHelpModalProps> = ({ onClose, bajarMaterial = false }) => {
+  const sections = bajarMaterial
+    ? [SECTIONS[0], SECTIONS[1], SECTIONS[2], BAJAR_MATERIAL_SECTION, SECTIONS[3]]
+    : SECTIONS;
+  return (
   <div
     className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 backdrop-blur-sm p-2 sm:p-4"
     onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
@@ -100,8 +119,8 @@ const KioskHelpModal: React.FC<KioskHelpModalProps> = ({ onClose }) => (
           en ~600px de alto); en vertical 2x2. Sin overflow-hidden en las
           tarjetas: con él la rejilla las encogía y cortaba los últimos pasos
           en vez de desplazarse. */}
-      <div className="flex-1 min-h-0 overflow-y-auto p-3 grid grid-cols-1 min-[560px]:grid-cols-2 min-[900px]:landscape:grid-cols-4 content-start gap-3">
-        {SECTIONS.map(({ title, icon: Icon, head, num, steps }) => (
+      <div className={`flex-1 min-h-0 overflow-y-auto p-3 grid grid-cols-1 min-[560px]:grid-cols-2 ${bajarMaterial ? 'min-[900px]:landscape:grid-cols-5' : 'min-[900px]:landscape:grid-cols-4'} content-start gap-3`}>
+        {sections.map(({ title, icon: Icon, head, num, steps }) => (
           <section key={title} className="rounded-2xl border border-slate-200">
             <h3 className={`flex items-center gap-2 px-3 py-2.5 rounded-t-2xl text-xl font-black leading-tight ${head}`}>
               <Icon className="w-7 h-7 flex-shrink-0" strokeWidth={2.5} aria-hidden />
@@ -122,6 +141,7 @@ const KioskHelpModal: React.FC<KioskHelpModalProps> = ({ onClose }) => (
       </div>
     </div>
   </div>
-);
+  );
+};
 
 export default KioskHelpModal;

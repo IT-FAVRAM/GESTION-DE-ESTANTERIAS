@@ -104,15 +104,17 @@ const ShelfGridCell: React.FC<ShelfGridCellProps> = ({
     let cardBase = 'bg-slate-900/95 border-slate-500/70 shadow-[0_8px_24px_rgba(15,23,42,0.3)]';
     let headerText = 'text-slate-100';
     if (isSelected) {
-      cardBase = 'bg-cyan-500/20 border-cyan-300/80 ring-2 ring-cyan-300/80 shadow-[0_10px_26px_rgba(34,211,238,0.22)]';
-      headerText = 'text-cyan-50';
+      cardBase = 'bg-emerald-500 border-emerald-100 ring-4 ring-emerald-300 shadow-[0_0_22px_rgba(52,211,153,0.85)]';
+      headerText = 'text-emerald-950';
     } else if (isHighlighted) {
       // Resultado de búsqueda: celda resaltada en ROSA para localizarla de un vistazo.
       cardBase = 'bg-pink-400/30 border-pink-300/90 ring-2 ring-pink-300/90 shadow-[0_10px_26px_rgba(244,114,182,0.3)]';
       headerText = 'text-pink-50';
     } else if (isUrgent) {
-      cardBase = isEmpty ? 'bg-red-950/75 border-red-400/55' : 'bg-red-950/90 border-red-300/65';
-      headerText = 'text-red-100';
+      cardBase = isEmpty
+        ? 'bg-red-800 border-red-200 ring-2 ring-red-300 [background-image:repeating-linear-gradient(135deg,rgba(255,255,255,0.18)_0,rgba(255,255,255,0.18)_5px,transparent_5px,transparent_10px)]'
+        : 'bg-red-700 border-red-100 ring-2 ring-red-200 [background-image:repeating-linear-gradient(135deg,rgba(255,255,255,0.18)_0,rgba(255,255,255,0.18)_5px,transparent_5px,transparent_10px)]';
+      headerText = 'text-white';
     } else if (isTechReview) {
       cardBase = isEmpty ? 'bg-amber-950/70 border-amber-400/50' : 'bg-amber-950/85 border-amber-300/60';
       headerText = 'text-amber-100';
@@ -163,10 +165,10 @@ const ShelfGridCell: React.FC<ShelfGridCellProps> = ({
     let emptyHint = 'text-slate-400';
 
     if (isSelected) {
-      emptyBorder = 'border-cyan-300/80 ring-2 ring-cyan-300/80';
-      emptyBg = 'bg-cyan-500/15';
-      emptyCode = 'text-cyan-50';
-      emptyHint = 'text-cyan-200/80';
+      emptyBorder = 'border-emerald-100 ring-4 ring-emerald-300';
+      emptyBg = 'bg-emerald-500';
+      emptyCode = 'text-emerald-950';
+      emptyHint = 'text-emerald-950';
     } else if (isHighlighted) {
       // Resultado de búsqueda: celda (vacía) resaltada en ROSA.
       emptyBorder = 'border-pink-300/90 ring-2 ring-pink-300/90';
@@ -174,10 +176,10 @@ const ShelfGridCell: React.FC<ShelfGridCellProps> = ({
       emptyCode = 'text-pink-50';
       emptyHint = 'text-pink-200/85';
     } else if (isUrgent) {
-      emptyBorder = 'border-red-400/55 border-dashed';
-      emptyBg = 'bg-red-950/45';
-      emptyCode = 'text-red-100';
-      emptyHint = 'text-red-200/80';
+      emptyBorder = 'border-red-200 border-2 border-dashed ring-2 ring-red-300';
+      emptyBg = 'bg-red-800';
+      emptyCode = 'text-white';
+      emptyHint = 'text-red-50';
     } else if (isTechReview) {
       emptyBorder = 'border-amber-400/55 border-dashed';
       emptyBg = 'bg-amber-950/40';
@@ -233,12 +235,12 @@ const ShelfGridCell: React.FC<ShelfGridCellProps> = ({
   let badgeEl: React.ReactNode = null;
 
   if (isSelected) {
-    cardBase = 'bg-cyan-500/22 border-cyan-200/85 ring-2 ring-cyan-200/85 shadow-[0_14px_40px_rgba(34,211,238,0.24)]';
-    headerText = 'text-cyan-50';
-    ofCls = 'text-cyan-100';
-    itemBg = 'bg-cyan-950/55 border border-cyan-300/25';
-    borderTop = 'border-cyan-200/35';
-    countBadgeCls = 'bg-cyan-50 text-cyan-950';
+    cardBase = 'bg-emerald-600 border-emerald-100 ring-4 ring-emerald-300 shadow-[0_0_26px_rgba(52,211,153,0.85)]';
+    headerText = 'text-white';
+    ofCls = 'text-emerald-50';
+    itemBg = 'bg-emerald-950/80 border border-emerald-100/60';
+    borderTop = 'border-emerald-100/60';
+    countBadgeCls = 'bg-white text-emerald-950';
   } else if (isHighlighted) {
     // Resultado de búsqueda: celda ocupada resaltada en ROSA (+ animate-pulse abajo).
     cardBase = 'bg-pink-400/22 border-pink-300/90 ring-2 ring-pink-300/90 shadow-[0_14px_40px_rgba(244,114,182,0.26)]';
@@ -248,15 +250,15 @@ const ShelfGridCell: React.FC<ShelfGridCellProps> = ({
     borderTop = 'border-pink-200/35';
     countBadgeCls = 'bg-pink-50 text-pink-950';
   } else if (isUrgent) {
-    cardBase = 'bg-red-950/88 border-red-300/70 shadow-[0_14px_40px_rgba(127,29,29,0.3)]';
-    headerText = 'text-red-100';
-    ofCls = 'text-red-100';
-    itemBg = 'bg-red-950/72 border border-red-300/22';
-    borderTop = 'border-red-300/35';
-    countBadgeCls = 'bg-red-50 text-red-950';
+    cardBase = 'bg-red-700 border-red-100 ring-2 ring-red-200 shadow-[0_0_22px_rgba(220,38,38,0.7)] [background-image:repeating-linear-gradient(135deg,rgba(255,255,255,0.18)_0,rgba(255,255,255,0.18)_5px,transparent_5px,transparent_10px)]';
+    headerText = 'text-white';
+    ofCls = 'text-red-50';
+    itemBg = 'bg-red-950/85 border border-red-100/60';
+    borderTop = 'border-red-100/60';
+    countBadgeCls = 'bg-white text-red-950';
     badgeEl = (
-      <span className="flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-black bg-red-100 text-red-950 border border-red-200 rounded-md uppercase tracking-widest shrink-0">
-        <span className="w-1.5 h-1.5 rounded-full bg-red-400 animate-pulse" />
+      <span className="flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-black bg-white text-red-800 border-2 border-red-800 rounded-md uppercase tracking-widest shrink-0">
+        <span className="w-1.5 h-1.5 rounded-full bg-red-600 animate-pulse" />
         URG
       </span>
     );

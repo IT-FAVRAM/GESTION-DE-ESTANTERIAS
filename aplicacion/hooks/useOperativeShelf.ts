@@ -903,7 +903,7 @@ export function useOperativeShelf({
     setConfirmModal({
       open: true,
       title: 'Avisar a Óscar',
-      message: '¿Avisar a Óscar para que baje material a Soldadura?',
+      message: `¿Avisar a Óscar para que baje material a ${shelfDef?.name || shelfCode}?`,
       variant: 'warning',
       confirmText: 'SÍ, AVISAR',
       onConfirm: async () => {
@@ -926,7 +926,7 @@ export function useOperativeShelf({
             targetCarretilleroName: oscar.name,
           });
           if (ok) {
-            setSuccessModal({ title: 'Aviso enviado', message: `${oscar.name} avisado: baja material a Soldadura.` });
+            setSuccessModal({ title: 'Aviso enviado', message: `${oscar.name} avisado: baja material a ${shelfDef?.name || shelfCode}.` });
           } else {
             showToast('error', 'Error al enviar el aviso');
           }

@@ -68,7 +68,7 @@ const IncomingRequestModal: React.FC<IncomingRequestModalProps> = ({ requests, o
         </div>
 
         <div className="flex-1 overflow-y-auto px-5 py-6 flex flex-col items-center justify-center text-center gap-5">
-          <p className="text-3xl font-black text-white leading-tight">{isBajar ? 'Baja material a Soldadura' : 'Ve a Recepciones'}</p>
+          <p className="text-3xl font-black text-white leading-tight">{isBajar ? 'Baja material' : 'Ve a Recepciones'}</p>
           <p className="text-lg text-slate-300 font-bold max-w-xs">
             {isBajar ? `Te avisan desde ${req.shelfName || 'Soldadura'}.` : 'Hay material recepcionado para recoger.'}
           </p>
