@@ -2,6 +2,10 @@
 
 Instrucciones para Claude Code. Antes de tocar nada, lee este fichero entero.
 
+Mapa de dónde está cada cosa (se carga con este fichero):
+
+@MAPA.md
+
 ## Qué es
 
 Aplicación de FAVRAM para saber **qué material hay en cada estantería de la fábrica y en qué hueco

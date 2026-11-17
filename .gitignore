@@ -123,3 +123,9 @@ servidor/lib/*
 
 # Capturas y YAML de pruebas del navegador (generados, no versionar)
 herramientas/capturas-mcp/
+
+# Copias de seguridad de migraciones con datos de produccion (solo local)
+herramientas/servidor/migraciones/backup_*.json
+
+# Videos corporativos: pesan mucho y no son codigo (se guardan en documentacion/videos/ sin versionar)
+*.mp4
