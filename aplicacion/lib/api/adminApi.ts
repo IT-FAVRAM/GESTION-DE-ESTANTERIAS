@@ -17,6 +17,8 @@ export const adminApi = {
   generateKioskKey: (deviceId: string) => callAdminOperate('generateKioskKey', { deviceId }),
   /** Desvincula todas las sesiones del dispositivo; tendrán que volver a identificarse. */
   unbindDevice: (deviceId: string) => callAdminOperate('unbindDevice', { deviceId }),
+  /** Quita la clave: el kiosko vuelve a identificarse solo por su ID. */
+  removeKioskKey: (deviceId: string) => callAdminOperate('removeKioskKey', { deviceId }),
 };
 
 

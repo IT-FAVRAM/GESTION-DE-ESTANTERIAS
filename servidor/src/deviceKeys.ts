@@ -29,9 +29,13 @@ export const findDeviceByKioskKey = async (key: string) => {
   return snap.empty ? null : snap.docs[0];
 };
 
-/** Dispositivo por ID, o null si no hay ID o no existe. */
+/** Límite de Firestore para el ID de un documento (en bytes; se aplica sobre caracteres, más estricto). */
+const MAX_DOC_ID_LENGTH = 1500;
+
+/** Dispositivo por ID, o null si no hay ID, no es un ID de documento válido o no existe. */
 export const findDeviceById = async (deviceId: string) => {
-  if (!deviceId) return null;
+  // Con «/» el ID apuntaría a otra ruta de Firestore (subcolecciones).
+  if (!deviceId || deviceId.includes('/') || deviceId.length > MAX_DOC_ID_LENGTH) return null;
   const snap = await devices().doc(deviceId).get();
   return snap.exists ? snap : null;
 };

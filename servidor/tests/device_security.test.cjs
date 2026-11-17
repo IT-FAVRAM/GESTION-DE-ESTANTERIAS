@@ -121,10 +121,29 @@ test('poner clave revoca también las sesiones apuntadas cuando no tenía', asyn
   assert.equal(fake.__state.claims.get('suplantador'), null);
 });
 
-test('generateKioskKey y unbindDevice solo para SUPERADMIN', async () => {
+test('quitar clave: el kiosko vuelve a entrar solo con su ID, como antes', async () => {
+  addDevice('dev-pre');
+  const { kioskKey } = await adminOperate.run({ op: 'generateKioskKey', payload: { deviceId: 'dev-pre' } }, superadmin);
+  await adminOperate.run({ op: 'removeKioskKey', payload: { deviceId: 'dev-pre' } }, superadmin);
+  assert.equal(devices().get('dev-pre').kioskKeyHash, null);
+  const byId = await resolveDeviceConfig.run({ deviceId: 'dev-pre' }, anon('kiosko'));
+  assert.equal(byId.exists, true);
+  const oldKey = await resolveDeviceConfig.run({ deviceId: 'x', kioskKey }, anon('otro'));
+  assert.equal(oldKey.exists, false, 'la clave anulada ya no identifica');
+});
+
+test('un ID con «/» no llega a otra ruta de Firestore', async () => {
+  addDevice('dev-1');
+  await assert.rejects(adminOperate.run({ op: 'removeKioskKey', payload: { deviceId: 'dev-1/x/y' } }, superadmin), /no encontrado/i);
+  const res = await resolveDeviceConfig.run({ deviceId: 'dev-1/x/y' }, anon('u1'));
+  assert.equal(res.exists, false);
+});
+
+test('generateKioskKey, removeKioskKey y unbindDevice solo para SUPERADMIN', async () => {
   addDevice('dev-1');
   const admin = { auth: { uid: 'a', token: { role: 'ADMIN' } } };
   await assert.rejects(adminOperate.run({ op: 'generateKioskKey', payload: { deviceId: 'dev-1' } }, admin), denied);
+  await assert.rejects(adminOperate.run({ op: 'removeKioskKey', payload: { deviceId: 'dev-1' } }, admin), denied);
   await assert.rejects(adminOperate.run({ op: 'unbindDevice', payload: { deviceId: 'dev-1' } }, anon('u1')), denied);
 });
 

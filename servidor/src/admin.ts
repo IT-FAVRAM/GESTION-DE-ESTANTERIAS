@@ -84,7 +84,8 @@ export const adminOperate = callable.https.onCall(async (data: any, context: any
 
   // Clave nueva para un kiosko: invalida la anterior y todas sus sesiones. La clave se
   // devuelve UNA vez para pegarla en su KIOSKO_LANZAR.bat; solo se guarda su hash.
-  if (op === 'generateKioskKey' || op === 'unbindDevice') {
+  // removeKioskKey vuelve a dejar el kiosko sin clave (identificado solo por su ID).
+  if (op === 'generateKioskKey' || op === 'unbindDevice' || op === 'removeKioskKey') {
     const deviceId = normalize(payload?.deviceId);
     const deviceSnap = await findDeviceById(deviceId);
     if (!deviceSnap) {
@@ -92,6 +93,10 @@ export const adminOperate = callable.https.onCall(async (data: any, context: any
     }
     if (op === 'unbindDevice') {
       await resetBinding(deviceSnap.ref);
+      return { ok: true };
+    }
+    if (op === 'removeKioskKey') {
+      await resetBinding(deviceSnap.ref, null);
       return { ok: true };
     }
     const kioskKey = newKioskKey();

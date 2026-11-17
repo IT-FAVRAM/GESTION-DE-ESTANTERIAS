@@ -35,10 +35,17 @@ export const writeGuestSession = (session: unknown): void => {
   notifyAuthSessionChanged();
 };
 
-// Antes había aquí IDs de kiosko fijos (?kiosko=prensas) para recuperar la identidad
-// de los kioskos en incógnito. Estaban en el JavaScript público y cualquiera podía
-// hacerse pasar por esos kioskos. Ahora los kioskos de PC se identifican con su clave
-// secreta (domain/auth/kioskKey.ts) y el servidor devuelve su ID real.
+// IDs de dispositivos kiosko fijos (registrados en Firebase/dispositivos).
+// Si el URL contiene ?kiosko=prensas, se restaura este ID aunque el localStorage
+// se haya limpiado (esos PCs abren Chrome en incógnito).
+// RIESGO ACEPTADO por Dani el 17/11/2026: estos IDs son públicos (van en el JavaScript)
+// y quien los conozca puede hacerse pasar por esos kioskos. La alternativa segura es la
+// clave secreta de kiosko (domain/auth/kioskKey.ts, «Generar clave» en Dispositivos):
+// cuando un kiosko tenga clave, quitarlo de esta lista.
+const KIOSK_URL_TO_DEVICE_ID: Record<string, string> = {
+  prensas:    'device_178031040273_3vj0pn',
+  mecanizado: 'device_1780310509115_ow9t6y',
+};
 
 /** Parte aleatoria del ID de un navegador nuevo (criptográfica, no adivinable). */
 const randomSuffix = (): string => {
@@ -48,6 +55,22 @@ const randomSuffix = (): string => {
 };
 
 export const getOrCreateDeviceId = (): string => {
+  // ?kiosko=XXX solo restaura el ID del marcador si el dispositivo no tiene uno
+  // o si el ID existente ya corresponde a ese kiosko.
+  if (typeof window !== 'undefined') {
+    const kiosko = new URLSearchParams(window.location.search).get('kiosko');
+    const key = kiosko?.toLowerCase();
+    // Object.hasOwn: que ?kiosko=constructor no devuelva propiedades heredadas.
+    const fixedId = key && Object.hasOwn(KIOSK_URL_TO_DEVICE_ID, key) ? KIOSK_URL_TO_DEVICE_ID[key] : undefined;
+    if (fixedId) {
+      const existingId = localStorage.getItem(AUTH_STORAGE_KEYS.DEVICE_ID);
+      if (!existingId || existingId === fixedId) {
+        localStorage.setItem(AUTH_STORAGE_KEYS.DEVICE_ID, fixedId);
+      }
+      return localStorage.getItem(AUTH_STORAGE_KEYS.DEVICE_ID)!;
+    }
+  }
+
   let id = localStorage.getItem(AUTH_STORAGE_KEYS.DEVICE_ID);
   if (!id) {
     id = `device_${Date.now()}_${randomSuffix()}`;

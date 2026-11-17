@@ -55,10 +55,10 @@ Orden obligatorio, desde la raíz del repositorio. Antes, `.claude/project/DEPLO
    **No desplegar el Hosting si falla este paso**: la app nueva no podría llamar a la API.
 3. App: `cd aplicacion` y `npm run build`; después, desde la raíz, `firebase deploy --only hosting --project gestion-de-estanterias`.
    Los kioskos detectan la versión nueva por `version.json` y se recargan solos.
-4. **En el mismo rato**, claves de los kioskos de PC de Prensas y Mecanizado (ver sección 7). Hasta que se haga,
-   esos dos kioskos muestran la pantalla de inicio de sesión: ya no tienen el ID fijo que los identificaba.
+4. Nada que hacer en los kioskos: Prensas y Mecanizado siguen entrando con su ID fijo (`?kiosko=`), como antes.
+   La clave de kiosko (sección 7) es opcional y solo se usa si algún día se pone en un PC.
 5. Probar en un kiosko: ubicar, retirar, mover, solicitar recogida, buscar y abrir el lector QR.
-6. Reglas de Firestore, **las últimas** y cuando los kioskos ya se hayan recargado (unos 30 minutos después del paso 3):
+6. Reglas de Firestore, **las últimas** y cuando TODOS los kioskos y tablets hayan cerrado y vuelto a abrir la app al menos una vez desde el paso 1 (lo seguro: al día siguiente, tras el reinicio de los kioskos). Un equipo que siga con la app abierta desde antes tiene un permiso sin el ID de dispositivo y, con las reglas nuevas, dejaría de ver datos hasta recargar:
    `firebase deploy --only firestore:rules --project gestion-de-estanterias`.
    Exigen el claim `deviceId`, que los kioskos reciben al recargar. Si se despliegan antes, un kiosko que no haya
    recargado pierde la lectura hasta que se recargue. Si algún kiosko se queda sin datos tras este paso: recargarlo.
@@ -77,7 +77,8 @@ quitar `'us-central1'` de `CALLABLE_REGIONS` en `servidor/src/regions.ts` y desp
 
 | Prioridad | Qué | Por qué no se aplicó |
 |---|---|---|
-| ~~CRÍTICA~~ | Calidad anónima y IDs de kiosko públicos. | **Resuelto en esta rama** (sección 7). |
+| ~~CRÍTICA~~ | Calidad anónima. | **Resuelto** (sección 7). |
+| CRÍTICA (riesgo aceptado) | IDs fijos de Prensas y Mecanizado en el JavaScript público. | Dani decidió el 17/11/2026 dejarlos como estaban: esos PCs no tienen carpeta del kiosko donde poner la clave. La clave queda lista para cuando se quiera. |
 | ALTA | `shelfOperate` y `pickupQueueOperate` sin lista de roles permitidos (SOLO_VISUAL o una cuenta sin ficha podrían operar). | Hay que confirmar antes qué hace RECEPCIONES. |
 | ALTA | `storage.rules`: cualquier sesión, también anónima, puede leer, subir y borrar fotos; admite SVG. | Cambia quién puede subir fotos. |
 | ALTA | OCR y conteo sin límite por usuario ni App Check (riesgo de factura). Ya tienen tope de instancias. | App Check exige registrar la app y los kioskos. |
@@ -109,7 +110,9 @@ dispositivo registrado. Calidad, administración y superadministración entran s
 sesiones anónimas de Calidad, así que nadie nota el cambio.
 
 **Crítico 2, IDs de kiosko públicos.**
-- Fuera del código los IDs fijos de Prensas y Mecanizado (`authStorage.ts`). Los navegadores nuevos usan un ID aleatorio criptográfico.
+- **Decisión de Dani (17/11/2026):** los IDs fijos de Prensas y Mecanizado (`authStorage.ts`, `?kiosko=`) se mantienen como estaban,
+  porque esos PCs no tienen carpeta del kiosko donde poner la clave. Ese riesgo sigue abierto. Cuando un PC tenga clave, quitar su ID de la lista.
+- Los navegadores nuevos usan un ID aleatorio criptográfico.
 - Cada kiosko de PC puede tener una **clave secreta** propia (`servidor/src/deviceKeys.ts`). Va en su `KIOSKO_LANZAR.bat` tras `#clave=`;
   esa parte de la URL el navegador no la envía nunca por la red. La app la quita de la barra al arrancar. En Firestore solo se
   guarda su hash SHA-256.
@@ -117,14 +120,15 @@ sesiones anónimas de Calidad, así que nadie nota el cambio.
   el claim `deviceId`, y las funciones y las reglas comprueban que opera **su** dispositivo.
 - En un dispositivo con clave, su ID solo ya no sirve: hace falta la clave o una sesión que ya se identificó con ella.
 - Al cambiar la clave o pulsar «Desvincular sesiones», las sesiones anteriores pierden los permisos.
+- «Quitar clave» devuelve el dispositivo a como estaba: identificado solo por su ID.
 - Tablets y kioskos sin clave siguen funcionando como hoy. Su ID es aleatorio y no es público.
 
-Pruebas: `cd servidor` y `npm run test:seguridad` (13 casos con Firebase falso en memoria, también los negativos: ID público sin clave,
-clave equivocada, token de otro dispositivo, Calidad anónima, roles sin permiso); en `aplicacion`, `npm test` (118).
-`KIOSKO_CONFIGURAR.bat` valida la clave tecleada sin ejecutarla; probado con `&`, comillas, paréntesis y espacios.
+Pruebas: `cd servidor` y `npm run test:seguridad` (14 casos con Firebase falso en memoria, también los negativos: ID público sin clave,
+clave equivocada, token de otro dispositivo, Calidad anónima, roles sin permiso, quitar clave); en `aplicacion`, `npm test` (incluye los IDs fijos).
+Los lanzadores `KIOSKO_*.bat` se dejaron como en producción.
 
 Riesgos que quedan:
-- Hasta que se genere la clave de Prensas y Mecanizado, sus IDs (públicos hasta hoy) siguen valiendo. Por eso el paso 4 del despliegue va justo después.
+- Los IDs de Prensas y Mecanizado siguen siendo públicos (riesgo aceptado por Dani): quien los conozca puede operar como esos kioskos.
 - Una clave por PC: si dos PCs comparten la misma, se van expulsando y el expulsado falla hasta 1 hora o hasta reiniciarse.
 - En el PC del kiosko la clave se puede ver: en el `.bat`, con F12 y en la línea de comandos de Chrome. Quien tenga el PC en la mano ya
   puede usar el kiosko, pero conviene que Informática aplique en esos PCs las políticas de Chrome `DeveloperToolsAvailability=2` y
@@ -132,7 +136,7 @@ Riesgos que quedan:
 - Una sesión que ya tenía la clave podría conservar la lectura si coincide al milisegundo con un cambio de clave. Las operaciones no:
   el servidor comprueba el vínculo en cada una.
 
-### Poner la clave a un kiosko de PC (Prensas y Mecanizado, justo después del despliegue)
+### Poner la clave a un kiosko de PC (opcional, solo si el PC tiene `KIOSKO_LANZAR.bat`)
 
 1. En cualquier PC, entrar en la app como SUPERADMIN: Administración, pestaña Dispositivos.
 2. En el kiosko (por ejemplo «Kiosko Prensas»), pulsar **Generar clave** y aceptar.
@@ -145,6 +149,6 @@ Riesgos que quedan:
 6. Guardar y abrir `KIOSKO_LANZAR.bat`. El kiosko debe mostrar su estantería sin pedir inicio de sesión.
 7. Pulsar «Ya la he copiado» en el panel y vaciar el portapapeles. La clave no se guarda en correos ni documentos: si se pierde, se genera otra.
 
-Si no sale la estantería: repetir desde el paso 2 (la clave anterior queda anulada). Para volver atrás en un kiosko: no hay vuelta al ID
-público; se genera una clave nueva. Recomendado después: poner clave también al resto de kioskos, porque sus IDs están en scripts del
+Si no sale la estantería: repetir desde el paso 2 (la clave anterior queda anulada). Para volver atrás en un kiosko: pulsar
+**Quitar clave** en su ficha; vuelve a entrar solo con su ID. Recomendado después: poner clave también al resto de kioskos, porque sus IDs están en scripts del
 repositorio privado. En una tablet basta con abrir una vez la URL con `#clave=...`.
