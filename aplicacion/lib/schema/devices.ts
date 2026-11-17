@@ -15,6 +15,10 @@ export interface DeviceDoc {
   visualOnly?: boolean;
   // Estanterías permitidas (si no está definido, acceso a todas)
   allowedShelves?: string[];
+  // Hash de la clave del kiosko (solo lo escribe el servidor; la clave nunca se guarda)
+  kioskKeyHash?: string | null;
+  // Sesiones anónimas vinculadas al dispositivo (solo servidor)
+  boundUids?: string[];
 }
 
 

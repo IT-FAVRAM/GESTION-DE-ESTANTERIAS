@@ -5,8 +5,11 @@ import './index.css';
 import AppV3 from './AppV3';
 import AppUpdateNotifier from './components/common/AppUpdateNotifier';
 import { installChunkReload } from './lib/chunkReload';
+import { captureKioskKeyFromUrl } from './domain/auth/kioskKey';
 
 installChunkReload();
+// Antes de montar la app: la clave del kiosko sale de la URL y no se ve ni se reenvía.
+captureKioskKeyFromUrl();
 
 class AppErrorBoundary extends React.Component<
   { children: React.ReactNode },

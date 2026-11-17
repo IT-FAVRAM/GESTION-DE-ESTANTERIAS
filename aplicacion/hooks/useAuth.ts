@@ -325,13 +325,17 @@ export const useAuth = () => {
         if (potentialShelf) {
           // Build or migrate to a confirmed session
           let confirmedSession: GuestSession;
-          const kioskDevice = deviceConfig.name ? { deviceId, name: deviceConfig.name } : null;
+          // ID leído DESPUÉS de resolver: un kiosko identificado por su clave recibe del
+          // servidor su ID real, distinto del aleatorio con el que arrancó el navegador.
+          const resolvedDeviceId = getOrCreateDeviceId();
+          const kioskDevice = deviceConfig.name ? { deviceId: resolvedDeviceId, name: deviceConfig.name } : null;
           if (
             !existingSession
             || existingSession.role !== 'OPERARIO'
             || existingSession.assignedShelf !== potentialShelf
             // Sesiones antiguas firmadas "Operario Desarrollo" o kiosko renombrado.
             || (kioskDevice && existingSession.displayName !== kioskDevice.name)
+            || (kioskDevice && existingSession.operario?.id !== kioskDevice.deviceId)
           ) {
             const session = buildGuestSession('OPERARIO', undefined, deviceConfig.kioskId, deviceConfig.assignedShelf, kioskDevice);
             confirmedSession = { ...session, confirmedKiosk: true };
@@ -562,7 +566,9 @@ export const useAuth = () => {
   const loginAsGuest = useCallback(async (role: UserRole, section?: WarehouseSection) => {
     setState((prev) => ({ ...prev, loading: true }));
     try {
-      if (!['OPERARIO', 'CARRETILLERO', 'ADMIN', 'CALIDAD'].includes(role)) {
+      // Calidad y administración entran siempre con su cuenta (el servidor rechaza
+      // sesiones anónimas con esos roles).
+      if (!['OPERARIO', 'CARRETILLERO'].includes(role)) {
         setState((prev) => ({
           ...prev,
           loading: false,

@@ -13,8 +13,12 @@ service cloud.firestore {
           && request.auth.token.firebase.sign_in_provider == 'anonymous';
     }
 
+    // El claim `deviceId` lo pone resolveDeviceConfig al vincular la sesión al
+    // dispositivo. Los claims antiguos (solo validatedDevice) ya no valen: se
+    // concedían a cualquiera que conociera un ID de kiosko.
     function isValidatedDevice() {
-      return isAnonymous() && request.auth.token.validatedDevice == true;
+      return isAnonymous() && request.auth.token.validatedDevice == true
+          && request.auth.token.deviceId is string;
     }
 
     function userDocExists() {
@@ -140,8 +144,9 @@ service cloud.firestore {
     match /dispositivos/{deviceId} {
       // Los kioskos (dispositivos validados) necesitan leer su propia config para
       // obtener allowedShelves / excludedCarts / visualOnly (useDeviceConfig).
-      // `list` sigue restringido a admins; `get` de un doc concreto es seguro.
-      allow get:   if isAdminLike() || isValidatedDevice();
+      // `list` sigue restringido a admins; un dispositivo solo lee SU documento.
+      allow get:   if isAdminLike()
+                   || (isValidatedDevice() && request.auth.token.deviceId == deviceId);
       allow list:  if isAdminLike();
       allow write: if false;
     }

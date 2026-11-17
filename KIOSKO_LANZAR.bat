@@ -15,11 +15,16 @@ color 0B
 :: Opciones: PRENSAS, MECANIZADO, REPASADO, SOLDADURA, PINTURA, PLEGADORA, CALIDAD, ZINCADO
 set SECCION=PRENSAS
 
+:: Clave secreta de ESTE kiosko. La genera un SUPERADMIN en la app:
+:: Administracion > Dispositivos > Generar clave. No la copies a otros sitios.
+set CLAVE=
+
 :: URL de la app (deja la linea que necesites, comenta las otras)
+:: La clave va tras # para que el navegador no la envie nunca por la red.
 :: Produccion (Firebase):
-set APP_URL=https://gestion-de-estanterias.web.app/?kiosko=%SECCION%
+set APP_URL=https://gestion-de-estanterias.web.app/?kiosko=%SECCION%#clave=%CLAVE%
 :: Desarrollo local (descomenta esta y comenta la de produccion):
-:: set APP_URL=https://localhost:3000/?kiosko=%SECCION%
+:: set APP_URL=https://localhost:3000/?kiosko=%SECCION%#clave=%CLAVE%
 
 :: Navegador: CHROME o EDGE
 set NAVEGADOR=CHROME
@@ -40,7 +45,7 @@ echo   WMS ESTANTERIAS — MODO KIOSKO
 echo  ==============================================
 echo.
 echo  Seccion:   %SECCION%
-echo  URL:       %APP_URL%
+if "%CLAVE%"=="" (echo  Clave:     FALTA - pide una a Informatica) else (echo  Clave:     configurada)
 echo  Navegador: %NAVEGADOR%
 echo  Reinicio:  %REINICIAR%
 echo.

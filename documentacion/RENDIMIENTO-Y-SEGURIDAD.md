@@ -55,7 +55,13 @@ Orden obligatorio, desde la raíz del repositorio. Antes, `.claude/project/DEPLO
    **No desplegar el Hosting si falla este paso**: la app nueva no podría llamar a la API.
 3. App: `cd aplicacion` y `npm run build`; después, desde la raíz, `firebase deploy --only hosting --project gestion-de-estanterias`.
    Los kioskos detectan la versión nueva por `version.json` y se recargan solos.
-4. Probar en un kiosko: ubicar, retirar, mover, solicitar recogida, buscar y abrir el lector QR.
+4. **En el mismo rato**, claves de los kioskos de PC de Prensas y Mecanizado (ver sección 7). Hasta que se haga,
+   esos dos kioskos muestran la pantalla de inicio de sesión: ya no tienen el ID fijo que los identificaba.
+5. Probar en un kiosko: ubicar, retirar, mover, solicitar recogida, buscar y abrir el lector QR.
+6. Reglas de Firestore, **las últimas** y cuando los kioskos ya se hayan recargado (unos 30 minutos después del paso 3):
+   `firebase deploy --only firestore:rules --project gestion-de-estanterias`.
+   Exigen el claim `deviceId`, que los kioskos reciben al recargar. Si se despliegan antes, un kiosko que no haya
+   recargado pierde la lectura hasta que se recargue. Si algún kiosko se queda sin datos tras este paso: recargarlo.
 
 ## 4. Vuelta atrás
 
@@ -71,8 +77,7 @@ quitar `'us-central1'` de `CALLABLE_REGIONS` en `servidor/src/regions.ts` y desp
 
 | Prioridad | Qué | Por qué no se aplicó |
 |---|---|---|
-| CRÍTICA | `servidor/src/authz.ts:260-284`: una sesión anónima con rol CALIDAD solo necesita un `operarioId` cualquiera, sin dispositivo. Cualquiera con la URL puede cambiar reprocesos de CAL u operar esa estantería. | Exigir dispositivo validado o cuenta de email cambia cómo entra Calidad. |
-| CRÍTICA | `aplicacion/domain/auth/authStorage.ts`: los IDs de los kioskos de Prensas y Mecanizado están en el JavaScript público; con `?kiosko=prensas` en un navegador limpio se obtiene acceso de kiosko validado. | Hay que dar de baja esos IDs y volver a enrolar los kioskos con un código de un solo uso. |
+| ~~CRÍTICA~~ | Calidad anónima y IDs de kiosko públicos. | **Resuelto en esta rama** (sección 7). |
 | ALTA | `shelfOperate` y `pickupQueueOperate` sin lista de roles permitidos (SOLO_VISUAL o una cuenta sin ficha podrían operar). | Hay que confirmar antes qué hace RECEPCIONES. |
 | ALTA | `storage.rules`: cualquier sesión, también anónima, puede leer, subir y borrar fotos; admite SVG. | Cambia quién puede subir fotos. |
 | ALTA | OCR y conteo sin límite por usuario ni App Check (riesgo de factura). Ya tienen tope de instancias. | App Check exige registrar la app y los kioskos. |
@@ -93,3 +98,53 @@ Otros hallazgos sin relación con la velocidad: `productionOperate` y `userPushR
 - La caché offline del buscador puede ir hasta 2 s por detrás si la tablet se apaga justo después de un cambio.
 - Si se abre el lector QR en los primeros segundos tras cargar la app, antes de la precarga, hay una espera breve mientras se descarga.
 - Las cachés nuevas solo valen para Firebase Hosting; si el WMS pasa al servidor local, hay que poner las mismas cabeceras allí.
+
+## 7. Arreglo de los dos fallos críticos (17/11/2026)
+
+Producción comprobada antes del cambio: la app publicada (build del 26/10/2026 12:39) es `main` 9b0d605. Coinciden los 56
+ficheros, salvo la configuración de Firebase incrustada. Las 40 funciones desplegadas coinciden en nombre, tipo, región y memoria.
+
+**Crítico 1, Calidad anónima.** `servidor/src/authz.ts`: una sesión anónima ya solo puede ser OPERARIO o CARRETILLERO de un
+dispositivo registrado. Calidad, administración y superadministración entran siempre con su cuenta. La app nunca creaba
+sesiones anónimas de Calidad, así que nadie nota el cambio.
+
+**Crítico 2, IDs de kiosko públicos.**
+- Fuera del código los IDs fijos de Prensas y Mecanizado (`authStorage.ts`). Los navegadores nuevos usan un ID aleatorio criptográfico.
+- Cada kiosko de PC puede tener una **clave secreta** propia (`servidor/src/deviceKeys.ts`). Va en su `KIOSKO_LANZAR.bat` tras `#clave=`;
+  esa parte de la URL el navegador no la envía nunca por la red. La app la quita de la barra al arrancar. En Firestore solo se
+  guarda su hash SHA-256.
+- Cada dispositivo recuerda las sesiones que lo usan (`boundUids`, las 5 últimas; `servidor/src/deviceBinding.ts`). Su sesión recibe
+  el claim `deviceId`, y las funciones y las reglas comprueban que opera **su** dispositivo.
+- En un dispositivo con clave, su ID solo ya no sirve: hace falta la clave o una sesión que ya se identificó con ella.
+- Al cambiar la clave o pulsar «Desvincular sesiones», las sesiones anteriores pierden los permisos.
+- Tablets y kioskos sin clave siguen funcionando como hoy. Su ID es aleatorio y no es público.
+
+Pruebas: `cd servidor` y `npm run test:seguridad` (13 casos con Firebase falso en memoria, también los negativos: ID público sin clave,
+clave equivocada, token de otro dispositivo, Calidad anónima, roles sin permiso); en `aplicacion`, `npm test` (118).
+`KIOSKO_CONFIGURAR.bat` valida la clave tecleada sin ejecutarla; probado con `&`, comillas, paréntesis y espacios.
+
+Riesgos que quedan:
+- Hasta que se genere la clave de Prensas y Mecanizado, sus IDs (públicos hasta hoy) siguen valiendo. Por eso el paso 4 del despliegue va justo después.
+- Una clave por PC: si dos PCs comparten la misma, se van expulsando y el expulsado falla hasta 1 hora o hasta reiniciarse.
+- En el PC del kiosko la clave se puede ver: en el `.bat`, con F12 y en la línea de comandos de Chrome. Quien tenga el PC en la mano ya
+  puede usar el kiosko, pero conviene que Informática aplique en esos PCs las políticas de Chrome `DeveloperToolsAvailability=2` y
+  `URLBlocklist` de `chrome://*`, y quite permisos de lectura del `.bat` a usuarios que no sean administradores.
+- Una sesión que ya tenía la clave podría conservar la lectura si coincide al milisegundo con un cambio de clave. Las operaciones no:
+  el servidor comprueba el vínculo en cada una.
+
+### Poner la clave a un kiosko de PC (Prensas y Mecanizado, justo después del despliegue)
+
+1. En cualquier PC, entrar en la app como SUPERADMIN: Administración, pestaña Dispositivos.
+2. En el kiosko (por ejemplo «Kiosko Prensas»), pulsar **Generar clave** y aceptar.
+3. Pulsar **Copiar línea**. Se copia algo como `set CLAVE=xxxxxxxx...`. La clave no se vuelve a mostrar.
+4. En el PC del kiosko: cerrar el kiosko (Ctrl+C en la ventana negra o `KIOSKO_DETENER.bat`).
+5. Abrir `KIOSKO_LANZAR.bat` con el Bloc de notas (clic derecho, Editar) y cambiar:
+   - la línea `set APP_URL=...` por `set APP_URL=https://gestion-de-estanterias.web.app/?kiosko=%SECCION%#clave=%CLAVE%`;
+   - justo encima, añadir la línea copiada (`set CLAVE=...`);
+   - borrar la línea `echo  URL:       %APP_URL%`, para que la clave no salga en pantalla.
+6. Guardar y abrir `KIOSKO_LANZAR.bat`. El kiosko debe mostrar su estantería sin pedir inicio de sesión.
+7. Pulsar «Ya la he copiado» en el panel y vaciar el portapapeles. La clave no se guarda en correos ni documentos: si se pierde, se genera otra.
+
+Si no sale la estantería: repetir desde el paso 2 (la clave anterior queda anulada). Para volver atrás en un kiosko: no hay vuelta al ID
+público; se genera una clave nueva. Recomendado después: poner clave también al resto de kioskos, porque sus IDs están en scripts del
+repositorio privado. En una tablet basta con abrir una vez la URL con `#clave=...`.

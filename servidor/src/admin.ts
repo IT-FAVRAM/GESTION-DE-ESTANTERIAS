@@ -5,6 +5,8 @@ import { requireAllowedRoles } from './authz';
 import { getUsersByRole, sendPushToUsers } from './push';
 import { migrateSoldaduraStructure } from '../scripts/migrate-SOL-structure';
 import { auditDatabase } from '../scripts/audit-BD-complete';
+import { findDeviceById, findDeviceByKioskKey, hashKioskKey, newKioskKey } from './deviceKeys';
+import { bindUid, isUidBound, resetBinding } from './deviceBinding';
 
 const normalize = (value?: string | null) => String(value || '').trim();
 const normalizeRole = (value?: string | null) => String(value || '').trim().toUpperCase();
@@ -78,6 +80,23 @@ export const adminOperate = callable.https.onCall(async (data: any, context: any
     }
     await db.collection('dispositivos').doc(deviceId).set({ ...updatePayload }, { merge: true });
     return { ok: true };
+  }
+
+  // Clave nueva para un kiosko: invalida la anterior y todas sus sesiones. La clave se
+  // devuelve UNA vez para pegarla en su KIOSKO_LANZAR.bat; solo se guarda su hash.
+  if (op === 'generateKioskKey' || op === 'unbindDevice') {
+    const deviceId = normalize(payload?.deviceId);
+    const deviceSnap = await findDeviceById(deviceId);
+    if (!deviceSnap) {
+      throw new functions.https.HttpsError('not-found', 'Dispositivo no encontrado.');
+    }
+    if (op === 'unbindDevice') {
+      await resetBinding(deviceSnap.ref);
+      return { ok: true };
+    }
+    const kioskKey = newKioskKey();
+    await resetBinding(deviceSnap.ref, hashKioskKey(kioskKey));
+    return { ok: true, kioskKey };
   }
 
   if (op === 'updateUser') {
@@ -167,12 +186,16 @@ export const resolveDeviceConfig = callable.https.onCall(async (data: any, conte
   if (!context.auth) {
     throw new functions.https.HttpsError('unauthenticated', 'Usuario no autenticado.');
   }
+  const uid: string = context.auth.uid;
+  const isAnonymous = (context.auth.token?.firebase as any)?.sign_in_provider === 'anonymous';
   const deviceId = normalize(data?.deviceId);
-  if (!deviceId) {
+  // La clave de kiosko solo la usan sesiones anónimas (kioskos de PC en incógnito).
+  const kioskKey = isAnonymous ? normalize(data?.kioskKey) : '';
+  if (!deviceId && !kioskKey) {
     throw new functions.https.HttpsError('invalid-argument', 'deviceId requerido.');
   }
 
-  const deviceSnap = await admin.firestore().collection('dispositivos').doc(deviceId).get();
+  const deviceSnap = kioskKey ? await findDeviceByKioskKey(kioskKey) : await findDeviceById(deviceId);
 
   // Dispositivo desconocido: NO se auto-registra. Antes se creaba como KIOSK, lo que
   // (1) llenaba `dispositivos` de entradas "Auto-N" basura y (2) hacía que CUALQUIER
@@ -181,7 +204,7 @@ export const resolveDeviceConfig = callable.https.onCall(async (data: any, conte
   // EXPLÍCITAMENTE desde SuperAdmin (AdminDevicesTab → upsertDevice). Un dispositivo
   // no registrado simplemente cae al login normal en el cliente (mismo comportamiento
   // que ya tenía un kiosko sin estantería asignada), sin crear ningún documento.
-  if (!deviceSnap.exists) {
+  if (!deviceSnap) {
     return { exists: false, claimsUpdated: false };
   }
 
@@ -191,14 +214,24 @@ export const resolveDeviceConfig = callable.https.onCall(async (data: any, conte
     assignedShelf?: string | null;
     kioskId?: string | null;
     name?: string;
+    kioskKeyHash?: string | null;
+    boundUids?: string[];
   };
+
+  // Kiosko con clave: su ID ya no basta (los de Prensas y Mecanizado eran públicos).
+  // Solo vale la clave o una sesión que ya se identificó con ella.
+  if (isAnonymous && device.kioskKeyHash && !kioskKey && !isUidBound(device, uid)) {
+    return { exists: false, claimsUpdated: false };
+  }
 
   const result: {
     exists: boolean;
+    deviceId: string;
     device?: { type: string; active: boolean; assignedShelf: string | null; kioskId: string | null; name: string };
     claimsUpdated: boolean;
   } = {
     exists: true,
+    deviceId: deviceSnap.id,
     device: {
       type: device.type === 'CARRETILLERO' ? 'CARRETILLERO' : 'KIOSK',
       active: device.active !== false,
@@ -209,14 +242,17 @@ export const resolveDeviceConfig = callable.https.onCall(async (data: any, conte
     claimsUpdated: false,
   };
 
-  // Set `validatedDevice: true` custom claim so Firestore security rules can
-  // verify that this anonymous user operates a registered, active device.
-  // The client must force-refresh its ID token after receiving claimsUpdated: true.
-  if (context.auth && device.active !== false) {
-    const provider = (context.auth.token?.firebase as any)?.sign_in_provider;
-    if (provider === 'anonymous' && !context.auth.token.validatedDevice) {
+  // Sesión anónima de un dispositivo activo: se vincula al dispositivo y recibe los
+  // claims `validatedDevice` + `deviceId` (las reglas y las funciones comprueban que
+  // la sesión opera SU dispositivo). El cliente refresca el token si claimsUpdated.
+  if (isAnonymous && device.active !== false) {
+    if (!isUidBound(device, uid)) {
+      await bindUid(deviceSnap.ref, uid, Boolean(device.kioskKeyHash));
+    }
+    const token = context.auth.token;
+    if (token.validatedDevice !== true || token.deviceId !== deviceSnap.id) {
       try {
-        await admin.auth().setCustomUserClaims(context.auth.uid, { validatedDevice: true });
+        await admin.auth().setCustomUserClaims(uid, { validatedDevice: true, deviceId: deviceSnap.id });
         result.claimsUpdated = true;
       } catch (err) {
         // Non-fatal: writes go through Cloud Functions which validate separately.
@@ -287,6 +323,11 @@ export const deviceHeartbeat = callable.https.onCall(async (data: any, context: 
   const deviceId = String(data?.deviceId || '').trim();
   if (!deviceId) {
     throw new functions.https.HttpsError('invalid-argument', 'deviceId requerido.');
+  }
+  // Un dispositivo solo informa de sí mismo (tokens con el claim deviceId).
+  const tokenDeviceId = context.auth.token.deviceId;
+  if (!isAdmin && typeof tokenDeviceId === 'string' && tokenDeviceId !== deviceId) {
+    throw new functions.https.HttpsError('permission-denied', 'Dispositivo distinto al de la sesión.');
   }
   const deviceRef = admin.firestore().collection('dispositivos').doc(deviceId);
   const snap = await deviceRef.get();

@@ -1,5 +1,26 @@
 import * as admin from 'firebase-admin';
 import * as functions from 'firebase-functions';
+import { isUidBound } from './deviceBinding';
+
+/**
+ * La sesión anónima tiene que ser la de ESE dispositivo, no basta con conocer su ID.
+ * - Token con claim `deviceId` (lo pone resolveDeviceConfig): debe coincidir.
+ * - Kiosko con clave: la sesión debe estar vinculada (se identificó con la clave).
+ * Los tokens sin claim `deviceId` (emitidos antes de este cambio) se aceptan solo en
+ * dispositivos sin clave, hasta que el kiosko recargue y lo reciba.
+ */
+const assertSessionOwnsDevice = (
+  context: functions.https.CallableContext,
+  deviceId: string,
+  device: { kioskKeyHash?: string | null; boundUids?: string[] },
+): void => {
+  const tokenDeviceId = context.auth?.token.deviceId;
+  const wrongDevice = typeof tokenDeviceId === 'string' && tokenDeviceId !== deviceId;
+  const notBound = Boolean(device.kioskKeyHash) && !isUidBound(device, context.auth?.uid || '');
+  if (wrongDevice || notBound) {
+    throw new functions.https.HttpsError('permission-denied', 'Esta sesión no pertenece al dispositivo.');
+  }
+};
 
 const normalize = (value?: string | null) => (value || '').trim().toUpperCase();
 
@@ -255,35 +276,10 @@ export const resolveOperationalActor = async (
   const operarioId = String(session?.operarioId || '').trim();
   const operarioName = String(session?.operarioName || '').trim();
 
-  // CALIDAD puede usar sesión de kiosco anónima para operar CAL.
-  // ADMIN y SUPERADMIN deben autenticarse siempre con email — no se permiten sesiones anónimas.
-  if (role === 'CALIDAD') {
-    if (!operarioId) {
-      throw new functions.https.HttpsError('permission-denied', 'Sesion operativa anonima invalida.');
-    }
-    if (deviceId) {
-      const deviceDoc = await admin.firestore().collection('dispositivos').doc(deviceId).get();
-      if (!deviceDoc.exists) {
-        throw new functions.https.HttpsError('permission-denied', 'Dispositivo no registrado.');
-      }
-      const device = deviceDoc.data() as { active?: boolean };
-      if (device.active === false) {
-        throw new functions.https.HttpsError('permission-denied', 'Dispositivo desactivado.');
-      }
-    }
-    return {
-      uid: context.auth.uid,
-      role,
-      email: null,
-      section: null,
-      deviceId: deviceId || undefined,
-      assignedShelf: 'CAL',
-      operarioId,
-      operarioName: operarioName || operarioId,
-    };
-  }
-
-  // Roles operativos (OPERARIO, CARRETILLERO): requieren dispositivo registrado
+  // Una sesión anónima solo puede ser OPERARIO o CARRETILLERO de un dispositivo
+  // registrado. CALIDAD, ADMIN y SUPERADMIN entran siempre con su cuenta de email
+  // (antes CALIDAD se aceptaba anónima con cualquier operarioId y sin dispositivo:
+  // cualquiera podía cambiar reprocesos u operar CAL; la app nunca creaba esa sesión).
   if (!['OPERARIO', 'CARRETILLERO'].includes(role) || !deviceId || !operarioId) {
     throw new functions.https.HttpsError('permission-denied', 'Sesion operativa anonima invalida.');
   }
@@ -293,10 +289,14 @@ export const resolveOperationalActor = async (
     throw new functions.https.HttpsError('permission-denied', 'Dispositivo no registrado.');
   }
 
-  const device = deviceDoc.data() as { type?: string; active?: boolean; assignedShelf?: string | null; allowedShelves?: string[] | null };
+  const device = deviceDoc.data() as {
+    type?: string; active?: boolean; assignedShelf?: string | null; allowedShelves?: string[] | null;
+    kioskKeyHash?: string | null; boundUids?: string[];
+  };
   if (device.active === false) {
     throw new functions.https.HttpsError('permission-denied', 'Dispositivo desactivado.');
   }
+  assertSessionOwnsDevice(context, deviceId, device);
 
   if (role === 'CARRETILLERO' && device.type !== 'CARRETILLERO') {
     throw new functions.https.HttpsError('permission-denied', 'El dispositivo no es de carretillero.');

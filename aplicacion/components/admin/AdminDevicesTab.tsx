@@ -2,6 +2,7 @@ import React from 'react';
 import { adminApi } from '../../lib/api/adminApi';
 import { SHELF_DEFINITIONS, type DeviceDoc } from '../../lib/firestoreSchema';
 import type { CurrentDeviceDraft } from './adminShared';
+import DeviceKeyActions from './DeviceKeyActions';
 
 interface AdminDevicesTabProps {
   devices: Array<DeviceDoc & { id: string }>;
@@ -119,7 +120,7 @@ const AdminDevicesTab: React.FC<AdminDevicesTabProps> = ({ devices, currentDevic
     ) : (
       <div className="space-y-3">
         {devices.map((device) => (
-          <div key={device.id} className="flex flex-col gap-3 rounded-3xl border border-slate-800 bg-slate-900 p-4 lg:flex-row lg:items-center lg:justify-between">
+          <div key={device.id} className="flex flex-col gap-3 rounded-3xl border border-slate-800 bg-slate-900 p-4 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
             <div className="flex-1">
               <div className="flex items-center gap-2">
                 <p className="font-bold text-white">{device.name || device.id}</p>
@@ -184,6 +185,7 @@ const AdminDevicesTab: React.FC<AdminDevicesTabProps> = ({ devices, currentDevic
                 </select>
               )}
             </div>
+            <DeviceKeyActions device={device} />
           </div>
         ))}
       </div>
