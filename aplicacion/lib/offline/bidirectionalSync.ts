@@ -5,9 +5,12 @@
  * Detecta cambios remotos mientras la app está offline y actualiza el caché local.
  */
 
-import { collection, onSnapshot, query, where, type QueryConstraint } from 'firebase/firestore';
+import { collection, onSnapshot, query, where, type QueryConstraint, type QuerySnapshot } from 'firebase/firestore';
 import { db } from '../firebase';
 import { COLLECTIONS, type ItemDoc } from '../firestoreSchema';
+
+/** Espera máxima para guardar en localStorage el último snapshot de items. */
+const CACHE_WRITE_DELAY_MS = 2000;
 
 export interface SyncListener {
   unsubscribe: () => void;
@@ -26,27 +29,57 @@ export const startBidirectionalSync = (): (() => void) => {
         where('active', '==', true)
       );
 
-      const unsubscribe = onSnapshot(
+      // Cada cambio en la nave trae un snapshot nuevo: se guarda en localStorage
+      // como mucho cada CACHE_WRITE_DELAY_MS con el último snapshot, en lugar de
+      // serializar todos los items en cada cambio. El primer snapshot se guarda al momento.
+      let pending: QuerySnapshot | null = null;
+      let timer: ReturnType<typeof setTimeout> | null = null;
+      let hasWritten = false; // el primer snapshot se guarda al momento
+
+      const writeCache = () => {
+        timer = null;
+        const snapshot = pending;
+        pending = null;
+        if (!snapshot) return;
+        const items = snapshot.docs.map(doc => doc.data() as ItemDoc);
+        try {
+          localStorage.setItem('wms-items-cache', JSON.stringify(items));
+          localStorage.setItem('wms-items-cache-timestamp', new Date().toISOString());
+          console.log('[bidirectionalSync] Updated items cache from server', items.length);
+
+          const event = new CustomEvent('wms-cache-updated', {
+            detail: { type: 'items', count: items.length },
+          });
+          window.dispatchEvent(event);
+        } catch (e) {
+          console.error('[bidirectionalSync] Error caching items', e);
+        }
+      };
+
+      const unsubscribeSnapshot = onSnapshot(
         itemsQuery,
         (snapshot) => {
-          const items = snapshot.docs.map(doc => doc.data() as ItemDoc);
-          try {
-            localStorage.setItem('wms-items-cache', JSON.stringify(items));
-            localStorage.setItem('wms-items-cache-timestamp', new Date().toISOString());
-            console.log('[bidirectionalSync] Updated items cache from server', items.length);
-
-            const event = new CustomEvent('wms-cache-updated', {
-              detail: { type: 'items', count: items.length },
-            });
-            window.dispatchEvent(event);
-          } catch (e) {
-            console.error('[bidirectionalSync] Error caching items', e);
+          pending = snapshot;
+          if (!hasWritten) {
+            hasWritten = true;
+            writeCache();
+          } else if (!timer) {
+            timer = setTimeout(writeCache, CACHE_WRITE_DELAY_MS);
           }
         },
         (error) => {
           console.error('[bidirectionalSync] Items snapshot error', error);
         }
       );
+
+      // Al parar (cierre de sesión) se descarta lo pendiente: volcarlo podría
+      // reescribir la caché después de que el cierre de sesión la limpie.
+      const unsubscribe = () => {
+        unsubscribeSnapshot();
+        if (timer) clearTimeout(timer);
+        timer = null;
+        pending = null;
+      };
 
       activeListeners.set('items-sync', { unsubscribe, isActive: true });
       return unsubscribe;

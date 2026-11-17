@@ -17,10 +17,11 @@
         errorDiv.style.fontFamily = 'monospace';
         errorDiv.style.fontSize = '12px';
         errorDiv.style.wordBreak = 'break-all';
-        errorDiv.innerHTML = '<strong>FATAL ERROR:</strong><br/>' +
-          message + '<br/><br/>' +
-          'Source: ' + source + ':' + lineno + ':' + colno + '<br/><br/>' +
-          (error && error.stack ? error.stack.replace(/\n/g, '<br/>') : '');
+        errorDiv.style.whiteSpace = 'pre-wrap';
+        errorDiv.textContent = 'FATAL ERROR:\n' +
+          message + '\n\n' +
+          'Source: ' + source + ':' + lineno + ':' + colno + '\n\n' +
+          (error && error.stack ? error.stack : '');
         document.body.appendChild(errorDiv);
         return false;
       };

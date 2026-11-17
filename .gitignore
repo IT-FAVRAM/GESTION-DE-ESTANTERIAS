@@ -123,3 +123,8 @@ servidor/lib/*
 
 # Capturas y YAML de pruebas del navegador (generados, no versionar)
 herramientas/capturas-mcp/
+
+# Variables de entorno locales (NUNCA subir)
+**/.env
+**/.env.local
+**/.env.*.local

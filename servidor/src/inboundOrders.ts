@@ -1,8 +1,9 @@
 import * as functions from 'firebase-functions';
+import { callable } from './regions';
 import { admin } from './firebaseAdmin';
 import { resolveOperationalActor } from './authz';
 
-export const inboundOrdersOperate = functions.https.onCall(async (data: any, context: any) => {
+export const inboundOrdersOperate = callable.https.onCall(async (data: any, context: any) => {
   const actor = await resolveOperationalActor(context, data?.session);
   if (!['ADMIN', 'SUPERADMIN'].includes(actor.role)) {
     throw new functions.https.HttpsError('permission-denied', 'Solo administradores pueden gestionar pedidos.');

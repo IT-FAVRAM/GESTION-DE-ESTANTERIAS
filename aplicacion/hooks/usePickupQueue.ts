@@ -101,15 +101,20 @@ const SECTION_NAMES: Record<string, string> = {
 
 // ─── Hook ───
 
-export const usePickupQueue = () => {
+/**
+ * @param subscribe `false` cuando solo se usan las acciones (create*): no abre el
+ * listener de la cola, que repintaba el kiosko entero en cada cambio de la cola.
+ */
+export const usePickupQueue = ({ subscribe = true }: { subscribe?: boolean } = {}) => {
   const { firebaseUser } = useAuth();
   const [pendingRequests, setPendingRequests] = useState<PickupRequest[]>([]);
   const [completedRequests, setCompletedRequests] = useState<PickupRequest[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(subscribe);
   const [error, setError] = useState<string | null>(null);
 
   // ─── Real-time subscription to pending requests ───
   useEffect(() => {
+    if (!subscribe) return;
     let isMounted = true;
     let unsubscribe: (() => void) | null = null;
 
@@ -182,7 +187,7 @@ export const usePickupQueue = () => {
       isMounted = false;
       if (unsubscribe) unsubscribe();
     };
-  }, []);
+  }, [subscribe]);
 
   // ─── Grouped by section ───
   const groupedPending = useMemo((): GroupedPickups[] => {

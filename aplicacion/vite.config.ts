@@ -63,6 +63,9 @@ export default defineConfig(({ mode }) => {
         },
       },
     ],
+    // En producción se quitan console.log/debug: sacaban sesiones y QR leídos por
+    // la consola y cuestan tiempo en las tablets. warn y error se conservan.
+    esbuild: mode === 'production' ? { pure: ['console.log', 'console.debug'] } : undefined,
     build: {
       // es2020: las tablets/kioskos son Android modernos y el admin usa navegador
       // actual. Evita transpilar optional-chaining/nullish/async nativos → bundle

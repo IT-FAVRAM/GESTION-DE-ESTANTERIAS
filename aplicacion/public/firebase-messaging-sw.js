@@ -145,6 +145,9 @@ self.addEventListener('fetch', (event) => {
             }
 
             const cached = await cache.match(event.request);
+            // /assets/ lleva hash en el nombre: su contenido no cambia nunca, así que
+            // no se vuelve a descargar en segundo plano.
+            if (cached && url.pathname.startsWith('/assets/')) return cached;
             if (cached) {
                 fetch(event.request)
                     .then((r) => { if (r.ok) cache.put(event.request, r.clone()); })
@@ -154,7 +157,11 @@ self.addEventListener('fetch', (event) => {
 
             try {
                 const response = await fetch(event.request);
-                if (response.ok) cache.put(event.request, response.clone());
+                // Un /assets/ que ya no existe (despliegue nuevo) llega como index.html:
+                // no se guarda, para no servir esa página como script para siempre.
+                const isHtmlForAsset = url.pathname.startsWith('/assets/')
+                    && (response.headers.get('content-type') || '').startsWith('text/html');
+                if (response.ok && !isHtmlForAsset) cache.put(event.request, response.clone());
                 return response;
             } catch {
                 return new Response('Sin conexión', {

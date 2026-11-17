@@ -1,4 +1,5 @@
 import * as functions from 'firebase-functions';
+import { callable } from './regions';
 import { admin } from './firebaseAdmin';
 import { requireAllowedRoles } from './authz';
 import { getUsersByRole, sendPushToUsers } from './push';
@@ -14,7 +15,7 @@ const MAX_TEXT_LENGTH = 2000;
  * y notifica por push a todos los participantes excepto al emisor. Mantiene la
  * subcolección recortada a los últimos MAX_MESSAGES mensajes.
  */
-export const chatSendMessage = functions.https.onCall(async (data: any, context: any) => {
+export const chatSendMessage = callable.https.onCall(async (data: any, context: any) => {
   const user = await requireAllowedRoles(context, CHAT_ROLES);
 
   const text = String(data?.text || '').trim();

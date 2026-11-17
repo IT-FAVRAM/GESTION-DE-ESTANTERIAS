@@ -1,4 +1,5 @@
 import * as functions from 'firebase-functions';
+import { callable } from './regions';
 import { admin } from './firebaseAdmin';
 import { normalizeRole, getWmsSectionForShelf, getUserContext, assertActorMayOperateShelf } from './authz';
 
@@ -35,7 +36,7 @@ const resolveShelfPosition = (
   throw new functions.https.HttpsError('invalid-argument', 'Se requiere shelfCode+position o locationId.');
 };
 
-export const productionOperate = functions.https.onCall(async (data: any, context: any) => {
+export const productionOperate = callable.https.onCall(async (data: any, context: any) => {
   if (!context.auth) throw new functions.https.HttpsError('unauthenticated', 'auth required');
 
   const role = normalizeRole((context.auth.token.role as string) || '');

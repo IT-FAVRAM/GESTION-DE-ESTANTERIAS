@@ -1,4 +1,5 @@
 import * as functions from 'firebase-functions';
+import { callable } from './regions';
 import { admin } from './firebaseAdmin';
 import { assertActorMayOperateShelf, getWmsSectionForShelf, resolveOperationalActor } from './authz';
 import { getAppConfig, getUsersByEmails, getUsersByRole, notifyUserById, notifyUsersByEmails, notifyUsersByRole, sendPushToUsers } from './push';
@@ -433,7 +434,7 @@ const toStation = (value: unknown): number | null => {
   return Number.isNaN(n) ? null : n;
 };
 
-export const pickupQueueOperate = functions.https.onCall(async (data: any, context: any) => {
+export const pickupQueueOperate = callable.https.onCall(async (data: any, context: any) => {
   const actor = await resolveOperationalActor(context, data?.session);
   const op = String(data?.op || '');
   const payload = data?.payload || {};

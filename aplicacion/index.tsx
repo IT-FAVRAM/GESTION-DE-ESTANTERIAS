@@ -4,6 +4,9 @@ import { BrowserRouter } from 'react-router-dom';
 import './index.css';
 import AppV3 from './AppV3';
 import AppUpdateNotifier from './components/common/AppUpdateNotifier';
+import { installChunkReload } from './lib/chunkReload';
+
+installChunkReload();
 
 class AppErrorBoundary extends React.Component<
   { children: React.ReactNode },

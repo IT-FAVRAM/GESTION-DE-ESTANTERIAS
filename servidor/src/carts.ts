@@ -1,8 +1,9 @@
 import * as functions from 'firebase-functions';
+import { callable } from './regions';
 import { admin } from './firebaseAdmin';
 import { resolveOperationalActor } from './authz';
 
-export const cartsOperate = functions.https.onCall(async (data: any, context: any) => {
+export const cartsOperate = callable.https.onCall(async (data: any, context: any) => {
   const actor = await resolveOperationalActor(context, data?.session);
   if (!['CARRETILLERO', 'ADMIN', 'SUPERADMIN'].includes(actor.role)) {
     throw new functions.https.HttpsError('permission-denied', 'No tienes permisos para gestionar carros.');

@@ -12,14 +12,16 @@ import { useOfflineStatus } from '../../hooks/useOfflineStatus';
 import { printCacheAuditReport } from '../../lib/offline/cacheAudit';
 import { forceOfflineMode, forceOnlineMode } from '../../lib/offline/offlineManager';
 
+// La auditoría de caché recorre todo el localStorage cada 5 s: solo se monta con ?debug.
 const OfflineDebugPanel: React.FC = () => {
+  const isDebugMode = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('debug');
+  return isDebugMode ? <OfflineDebugPanelContent /> : null;
+};
+
+const OfflineDebugPanelContent: React.FC = () => {
   const [showPanel, setShowPanel] = useState(false);
   const offline = useOfflineStatus();
   const { report } = useCacheAudit(5000);
-
-  const isDebugMode = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('debug');
-
-  if (!isDebugMode) return null;
 
   return (
     <>

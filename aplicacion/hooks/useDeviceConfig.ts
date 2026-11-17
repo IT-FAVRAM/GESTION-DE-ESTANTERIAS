@@ -16,6 +16,8 @@ export interface UseDeviceConfigReturn {
   error: string | null;
 }
 
+const EMPTY_LIST: string[] = [];
+
 export const useDeviceConfig = (deviceId: string | null | undefined): UseDeviceConfigReturn => {
   const [device, setDevice] = useState<DeviceDoc | null>(null);
   const [loading, setLoading] = useState(true);
@@ -74,11 +76,13 @@ export const useDeviceConfig = (deviceId: string | null | undefined): UseDeviceC
     return () => { cancelled = true; };
   }, [deviceId]);
 
+  // Arrays vacíos estables: un `[]` nuevo en cada render dispara de nuevo los
+  // efectos que dependen de ellos (useKiosk relee Firestore en bucle).
   return {
     device,
-    excludedCarts: device?.excludedCarts || [],
+    excludedCarts: device?.excludedCarts || EMPTY_LIST,
     visualOnly: device?.visualOnly || false,
-    allowedShelves: device?.allowedShelves || [],
+    allowedShelves: device?.allowedShelves || EMPTY_LIST,
     loading,
     error,
   };

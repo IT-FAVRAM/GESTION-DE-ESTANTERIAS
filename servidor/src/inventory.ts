@@ -1,4 +1,5 @@
 import * as functions from 'firebase-functions';
+import { callable } from './regions';
 import { admin } from './firebaseAdmin';
 import {
   assertActorMayOperateShelf,
@@ -233,7 +234,7 @@ export const onShelfLocationWrite = functions.firestore
  * Esta función opera sobre la colección legacy `assignments/`.
  * Mantener solo para backward compatibility; eliminar en v4.
  */
-export const inventoryOperate = functions.https.onCall(async (data: any, context: any) => {
+export const inventoryOperate = callable.https.onCall(async (data: any, context: any) => {
   const userCtx = await requireAllowedRoles(context, ['ADMIN', 'SUPERADMIN', 'JEFE_SECCION', 'CARRETILLERO', 'CALIDAD']);
   const uid = userCtx.uid;
   const role = userCtx.role;
@@ -356,7 +357,7 @@ export const inventoryOperate = functions.https.onCall(async (data: any, context
   throw new functions.https.HttpsError('invalid-argument', `Unknown op: ${op}`);
 });
 
-export const shelfOperate = functions.https.onCall(async (data: any, context: any) => {
+export const shelfOperate = callable.https.onCall(async (data: any, context: any) => {
   const actor = await resolveOperationalActor(context, data?.session);
   const op = String(data?.op || '');
   const payload = data?.payload || {};
@@ -1326,7 +1327,7 @@ export const shelfOperate = functions.https.onCall(async (data: any, context: an
   throw new functions.https.HttpsError('invalid-argument', `Operacion desconocida: ${op}`);
 });
 
-export const cartOperate = functions.https.onCall(async (data: any, context: any) => {
+export const cartOperate = callable.https.onCall(async (data: any, context: any) => {
   const actor = await resolveOperationalActor(context, data?.session);
   if (!['CARRETILLERO', 'ADMIN', 'SUPERADMIN'].includes(actor.role)) {
     throw new functions.https.HttpsError('permission-denied', 'No tienes permisos para editar carros.');
@@ -1382,7 +1383,7 @@ export const cartOperate = functions.https.onCall(async (data: any, context: any
 
 // ─── updateReproceso ───
 // Permite a CALIDAD/ADMIN/SUPERADMIN editar cantidad e importe en ubicaciones de reproceso (CAL 001-022)
-export const updateReproceso = functions.https.onCall(async (data: any, context: any) => {
+export const updateReproceso = callable.https.onCall(async (data: any, context: any) => {
   const actor = await resolveOperationalActor(context, data?.session);
   if (!['CALIDAD', 'ADMIN', 'SUPERADMIN'].includes(actor.role)) {
     throw new functions.https.HttpsError('permission-denied', 'Sin permisos para editar reprocesos.');

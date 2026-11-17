@@ -1,4 +1,5 @@
 import * as functions from 'firebase-functions';
+import { callable } from './regions';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 
 const ALERT_ALLOWED_ROLES = new Set(['ADMIN', 'SUPERADMIN']);
@@ -26,7 +27,7 @@ interface CreateUrgentAlertRequest {
  * Misma lógica de upsert por (articleCode + orderId) que el sistema anterior.
  * Solo ADMIN/SUPERADMIN.
  */
-export const createUrgentAlert = functions.https.onCall(
+export const createUrgentAlert = callable.https.onCall(
   async (data: CreateUrgentAlertRequest, context) => {
     if (!context.auth) {
       throw new functions.https.HttpsError('unauthenticated', 'User must be authenticated');
@@ -90,7 +91,7 @@ interface ResolveUrgentAlertRequest {
  * resolveUrgentAlert — marca una alerta como resuelta.
  * Solo ADMIN/SUPERADMIN.
  */
-export const resolveUrgentAlert = functions.https.onCall(
+export const resolveUrgentAlert = callable.https.onCall(
   async (data: ResolveUrgentAlertRequest, context) => {
     if (!context.auth) {
       throw new functions.https.HttpsError('unauthenticated', 'User must be authenticated');
@@ -131,7 +132,7 @@ interface DeleteUrgentAlertRequest {
  * deleteUrgentAlert — elimina físicamente una alerta. Para limpieza de datos.
  * Solo ADMIN/SUPERADMIN.
  */
-export const deleteUrgentAlert = functions.https.onCall(
+export const deleteUrgentAlert = callable.https.onCall(
   async (data: DeleteUrgentAlertRequest, context) => {
     if (!context.auth) {
       throw new functions.https.HttpsError('unauthenticated', 'User must be authenticated');

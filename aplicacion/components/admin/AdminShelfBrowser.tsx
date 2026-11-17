@@ -21,7 +21,11 @@ import { formatArticleDisplay, parseScanInput, parseScanInputLenient } from '../
 import { validateContiguity } from '../../lib/contiguityValidator';
 import type { ShelfLocationState } from '../../hooks/useShelf';
 import type { CellDragData } from '../kiosk/ShelfGridCell';
-import CameraQRScanner from '../common/CameraQRScanner';
+import { scheduleIdlePrefetch } from '../../lib/idlePrefetch';
+// Lazy + precarga en ocioso (html5-qrcode pesa ~400 KB).
+const loadCameraQRScanner = () => import('../common/CameraQRScanner');
+const CameraQRScanner = React.lazy(loadCameraQRScanner);
+scheduleIdlePrefetch(loadCameraQRScanner);
 const CameraOCRScanner = React.lazy(() => import('../common/CameraOCRScanner'));
 import ScanMethodPicker from '../common/ScanMethodPicker';
 import type { ScanMethod } from '../../lib/types/scan';
@@ -1309,10 +1313,12 @@ const AdminShelfBrowser: React.FC<AdminShelfBrowserProps> = ({ onBack, onOpenCar
       />
 
       {showCameraQR && (
-        <CameraQRScanner
-          onScan={(text) => { setShowCameraQR(false); handleCameraScan(text, false); }}
-          onClose={() => setShowCameraQR(false)}
-        />
+        <React.Suspense fallback={<div className="p-4 text-center">Cargando escáner…</div>}>
+          <CameraQRScanner
+            onScan={(text) => { setShowCameraQR(false); handleCameraScan(text, false); }}
+            onClose={() => setShowCameraQR(false)}
+          />
+        </React.Suspense>
       )}
       {showCameraOCR && (
         <React.Suspense fallback={<div className="p-4 text-center">Cargando escáner OCR...</div>}>

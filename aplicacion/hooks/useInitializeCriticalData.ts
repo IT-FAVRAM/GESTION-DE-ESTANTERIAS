@@ -2,8 +2,15 @@
  * useInitializeCriticalData.ts — Precaché de datos críticos offline
  * Gestor de Estanterías WMS v3.0
  *
- * Carga y cachea proactivamente datos críticos para funcionamiento offline:
- * estanterías, configuración, ubicaciones.
+ * Arranca la sincronización de items activos (caché del buscador offline) y
+ * precarga en la caché persistente de Firestore (IndexedDB) las estanterías,
+ * sus ubicaciones y la configuración, para poder verlas sin conexión.
+ *
+ * Rendimiento: la precarga va con retraso para no competir con la carga de la
+ * estantería del kiosko, lee `shelves` una sola vez y no copia esos datos a
+ * localStorage (nadie los leía de ahí y bloqueaba el hilo principal).
+ * La lectura completa de `items` se quitó: el listener de items activos de
+ * `startBidirectionalSync` rellena la misma caché con su primer snapshot.
  */
 
 import { useEffect, useState } from 'react';
@@ -11,6 +18,23 @@ import { collection, getDocs, doc, getDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { COLLECTIONS, CONFIG_DOC_ID } from '../lib/firestoreSchema';
 import { startBidirectionalSync, stopBidirectionalSync } from '../lib/offline/bidirectionalSync';
+
+/** Espera antes de la precarga, para dejar la red libre al arranque. */
+const PRECACHE_DELAY_MS = 5000;
+
+/** Copias en localStorage que ya no se escriben: se borran para no dejar datos viejos. */
+const OBSOLETE_CACHE_KEYS = ['shelves', 'config', 'locations'].flatMap((name) => [
+  `wms-${name}-cache`,
+  `wms-${name}-cache-timestamp`,
+]);
+
+const removeObsoleteCaches = () => {
+  try {
+    OBSOLETE_CACHE_KEYS.forEach((key) => localStorage.removeItem(key));
+  } catch {
+    // Sin acceso a localStorage no hay nada que limpiar.
+  }
+};
 
 export interface InitializationStatus {
   isInitializing: boolean;
@@ -20,6 +44,30 @@ export interface InitializationStatus {
   locationsLoaded: boolean;
   error: string | null;
 }
+
+const precacheShelvesAndConfig = async (): Promise<Partial<InitializationStatus>> => {
+  const loaded: Partial<InitializationStatus> = {};
+  try {
+    await getDoc(doc(db, COLLECTIONS.CONFIG, CONFIG_DOC_ID));
+    loaded.configLoaded = true;
+  } catch (e) {
+    console.error('[useInitializeCriticalData] Error caching config', e);
+  }
+  try {
+    const shelvesSnap = await getDocs(collection(db, COLLECTIONS.SHELVES));
+    loaded.shelvesLoaded = true;
+    // Ubicaciones de cada estantería en paralelo.
+    await Promise.all(
+      shelvesSnap.docs.map((shelfDoc) =>
+        getDocs(collection(db, COLLECTIONS.SHELVES, shelfDoc.id, 'locations')),
+      ),
+    );
+    loaded.locationsLoaded = true;
+  } catch (e) {
+    console.error('[useInitializeCriticalData] Error caching shelves/locations', e);
+  }
+  return loaded;
+};
 
 /**
  * @param enabled Solo arranca el precaché + la sincronización cuando la sesión
@@ -43,118 +91,22 @@ export const useInitializeCriticalData = (enabled: boolean = true): Initializati
     if (!enabled) return;
 
     let isMounted = true;
+    removeObsoleteCaches();
+    const unsubscribeSync = startBidirectionalSync();
+    setStatus((prev) => ({ ...prev, itemsLoaded: true }));
 
-    const initializeCaches = async () => {
-      try {
-        console.log('[useInitializeCriticalData] Starting initialization...');
-
-        // Precachear items activos
-        try {
-          const itemsSnap = await getDocs(collection(db, COLLECTIONS.ITEMS));
-          const items = itemsSnap.docs.map((doc) => doc.data());
-          localStorage.setItem('wms-items-cache', JSON.stringify(items));
-          localStorage.setItem('wms-items-cache-timestamp', new Date().toISOString());
-
-          if (isMounted) {
-            setStatus((prev) => ({ ...prev, itemsLoaded: true }));
-          }
-          console.log(`[useInitializeCriticalData] Cached ${items.length} items`);
-        } catch (e) {
-          console.error('[useInitializeCriticalData] Error caching items', e);
-        }
-
-        // Precachear estanterías
-        try {
-          const shelvesSnap = await getDocs(collection(db, COLLECTIONS.SHELVES));
-          const shelves = shelvesSnap.docs.map((doc) => doc.data());
-          localStorage.setItem('wms-shelves-cache', JSON.stringify(shelves));
-          localStorage.setItem('wms-shelves-cache-timestamp', new Date().toISOString());
-
-          if (isMounted) {
-            setStatus((prev) => ({ ...prev, shelvesLoaded: true }));
-          }
-          console.log(`[useInitializeCriticalData] Cached ${shelves.length} shelves`);
-        } catch (e) {
-          console.error('[useInitializeCriticalData] Error caching shelves', e);
-        }
-
-        // Precachear configuración
-        try {
-          const configSnap = await getDoc(doc(db, COLLECTIONS.CONFIG, CONFIG_DOC_ID));
-          if (configSnap.exists()) {
-            localStorage.setItem('wms-config-cache', JSON.stringify(configSnap.data()));
-            localStorage.setItem('wms-config-cache-timestamp', new Date().toISOString());
-
-            if (isMounted) {
-              setStatus((prev) => ({ ...prev, configLoaded: true }));
-            }
-            console.log('[useInitializeCriticalData] Cached app config');
-          }
-        } catch (e) {
-          console.error('[useInitializeCriticalData] Error caching config', e);
-        }
-
-        // Precachear ubicaciones (desde subcolecciones de estanterías).
-        // Las locations de cada estantería se descargan EN PARALELO (antes era un
-        // bucle secuencial await-por-estantería = N viajes encadenados).
-        try {
-          const shelvesSnap = await getDocs(collection(db, COLLECTIONS.SHELVES));
-
-          const perShelfLocations = await Promise.all(
-            shelvesSnap.docs.map(async (shelfDoc) => {
-              const locationsSnap = await getDocs(
-                collection(db, COLLECTIONS.SHELVES, shelfDoc.id, 'locations')
-              );
-              return locationsSnap.docs.map((doc) => ({ ...doc.data(), shelfCode: shelfDoc.id }));
-            })
-          );
-          const allLocations = perShelfLocations.flat();
-
-          localStorage.setItem('wms-locations-cache', JSON.stringify(allLocations));
-          localStorage.setItem('wms-locations-cache-timestamp', new Date().toISOString());
-
-          if (isMounted) {
-            setStatus((prev) => ({ ...prev, locationsLoaded: true }));
-          }
-          console.log(`[useInitializeCriticalData] Cached ${allLocations.length} locations`);
-        } catch (e) {
-          console.error('[useInitializeCriticalData] Error caching locations', e);
-        }
-
-        // Iniciar sincronización bidireccional
-        const unsubscribeSync = startBidirectionalSync();
-
-        if (isMounted) {
-          setStatus((prev) => ({ ...prev, isInitializing: false, error: null }));
-        }
-
-        return () => {
-          unsubscribeSync();
-          stopBidirectionalSync();
-        };
-      } catch (error) {
-        console.error('[useInitializeCriticalData] Initialization error', error);
-        if (isMounted) {
-          setStatus((prev) => ({
-            ...prev,
-            isInitializing: false,
-            error: error instanceof Error ? error.message : 'Error initializing caches',
-          }));
-        }
-      }
-    };
-
-    const cleanup = initializeCaches();
+    const timer = setTimeout(async () => {
+      const loaded = await precacheShelvesAndConfig();
+      if (isMounted) setStatus((prev) => ({ ...prev, ...loaded, isInitializing: false, error: null }));
+    }, PRECACHE_DELAY_MS);
 
     return () => {
       isMounted = false;
-      cleanup.then((fn) => fn?.()).catch((e) => {
-        console.warn('[useInitializeCriticalData] Cleanup error:', e);
-      });
+      clearTimeout(timer);
+      unsubscribeSync();
+      stopBidirectionalSync();
     };
   }, [enabled]);
 
   return status;
 };
-
-

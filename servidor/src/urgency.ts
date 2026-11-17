@@ -1,4 +1,5 @@
 import * as functions from 'firebase-functions';
+import { callable } from './regions';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 
 const URGENCY_ALLOWED_ROLES = new Set(['ADMIN', 'SUPERADMIN']);
@@ -27,7 +28,7 @@ interface SetPinnedUrgencyRequest {
  * Solo los 5 usuarios autorizados pueden hacerlo.
  * Validación: máximo uno por (articleCode + orderId).
  */
-export const setPinnedUrgency = functions.https.onCall(
+export const setPinnedUrgency = callable.https.onCall(
   async (data: SetPinnedUrgencyRequest, context) => {
     if (!context.auth) {
       throw new functions.https.HttpsError('unauthenticated', 'User must be authenticated');
@@ -98,7 +99,7 @@ interface RemovePinnedUrgencyRequest {
  * Elimina un aviso fijado.
  * Solo el usuario que lo creó o los autorizados pueden eliminarlo.
  */
-export const removePinnedUrgency = functions.https.onCall(
+export const removePinnedUrgency = callable.https.onCall(
   async (data: RemovePinnedUrgencyRequest, context) => {
     if (!context.auth) {
       throw new functions.https.HttpsError('unauthenticated', 'User must be authenticated');

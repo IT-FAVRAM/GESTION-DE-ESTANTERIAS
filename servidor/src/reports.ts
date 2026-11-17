@@ -1,4 +1,5 @@
 import * as functions from 'firebase-functions';
+import { callable } from './regions';
 import { requireAllowedRoles, getWmsSectionForShelf, normalizeRole } from './authz';
 import { admin } from './firebaseAdmin';
 
@@ -17,7 +18,7 @@ const toMillis = (value?: string | null) => {
 const OPEN_ACTIONS = new Set(['UBICAR', 'UBICAR_MULTI']);
 const CLOSE_ACTIONS = new Set(['RETIRAR', 'RETIRAR_DE_UBICACION']);
 
-export const leadTimeReporting = functions.https.onCall(async (_data: any, context: any) => {
+export const leadTimeReporting = callable.https.onCall(async (_data: any, context: any) => {
   await requireAllowedRoles(context, ['ADMIN', 'SUPERADMIN', 'JEFE_SECCION']);
   const historySnapshot = await admin.firestore().collection('history').orderBy('timestamp', 'asc').limit(8000).get();
   const openCycles = new Map<string, { startedAt: number; shelfCode: string }>();
@@ -50,7 +51,7 @@ export const leadTimeReporting = functions.https.onCall(async (_data: any, conte
   return { generatedAt: new Date().toISOString(), totals: { completedCycles, averageLeadTimeDays: completedCycles > 0 ? Number((totalLeadTimeDays / completedCycles).toFixed(2)) : null }, bySection: bySectionRows, byShelf: byShelfRows };
 });
 
-export const leadTimeDataset = functions.https.onCall(async (data: any, context: any) => {
+export const leadTimeDataset = callable.https.onCall(async (data: any, context: any) => {
   // Autorización robusta: usa la ficha de `usuarios` como fallback. Antes leía
   // SOLO el claim `token.role`, que muchos admins (login por email) no tienen
   // seteado → permission-denied. Por eso "no funcionaba para admins".
@@ -117,7 +118,7 @@ export const leadTimeDataset = functions.https.onCall(async (data: any, context:
   return { rows, generatedAt: new Date().toISOString() };
 });
 
-export const userPushReport = functions.https.onCall(async (_data: any, context: any) => {
+export const userPushReport = callable.https.onCall(async (_data: any, context: any) => {
   if (!context.auth) throw new functions.https.HttpsError('unauthenticated', 'User must be logged in.');
   const role = normalizeRole(context.auth.token.role as string);
   if (!['ADMIN', 'SUPERADMIN'].includes(role)) throw new functions.https.HttpsError('permission-denied', 'Only Admins can access this report.');

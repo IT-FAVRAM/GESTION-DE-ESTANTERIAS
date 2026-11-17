@@ -1,4 +1,5 @@
 import * as functions from 'firebase-functions';
+import { callable } from './regions';
 import { admin } from './firebaseAdmin';
 import { requireAllowedRoles, getUserContext } from './authz';
 import { sendPushToUsers } from './push';
@@ -12,7 +13,7 @@ const MAX_MEMBERS = 30;
  * chatCreateConversation — crea una sala de conversación privada.
  * Solo ADMIN/SUPERADMIN pueden crear salas. Resuelve nombres y roles de cada uid.
  */
-export const chatCreateConversation = functions.https.onCall(
+export const chatCreateConversation = callable.https.onCall(
   async (data: { name: string; memberUids: string[] }, context) => {
     const creator = await requireAllowedRoles(context, ADMIN_ROLES);
 
@@ -80,7 +81,7 @@ export const chatCreateConversation = functions.https.onCall(
  * chatSendConversationMessage — escribe un mensaje en una sala privada.
  * Solo los miembros de la sala pueden enviar mensajes.
  */
-export const chatSendConversationMessage = functions.https.onCall(
+export const chatSendConversationMessage = callable.https.onCall(
   async (data: { conversationId: string; text: string }, context) => {
     const user = await getUserContext(context);
 

@@ -1,10 +1,11 @@
 import * as functions from 'firebase-functions';
+import { callable } from './regions';
 import { admin } from './firebaseAdmin';
 import { resolveOperationalActor } from './authz';
 
 const ALLOWED_COLLECTIONS = ['supplies_soldadura', 'supplies_carts'];
 
-export const suppliesOperate = functions.https.onCall(async (data: any, context: any) => {
+export const suppliesOperate = callable.https.onCall(async (data: any, context: any) => {
   const actor = await resolveOperationalActor(context, data?.session);
   if (!['ADMIN', 'SUPERADMIN', 'JEFE_SECCION'].includes(actor.role)) {
     throw new functions.https.HttpsError('permission-denied', 'No tienes permisos para gestionar suministros.');

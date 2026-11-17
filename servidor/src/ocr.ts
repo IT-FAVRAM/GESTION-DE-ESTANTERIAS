@@ -13,12 +13,19 @@
  */
 
 import * as functions from 'firebase-functions';
-import { ImageAnnotatorClient } from '@google-cloud/vision';
+import { callable } from './regions';
+import type { ImageAnnotatorClient } from '@google-cloud/vision';
 
 // Cliente singleton (se reutiliza entre invocaciones en caliente).
+// Carga perezosa: todas las funciones comparten index.ts; con un import global,
+// cada arranque en frío (ubicar, retirar…) cargaba Vision + gRPC (~12 MB).
 let _client: ImageAnnotatorClient | null = null;
 function getClient(): ImageAnnotatorClient {
-  if (!_client) _client = new ImageAnnotatorClient();
+  if (!_client) {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const vision: typeof import('@google-cloud/vision') = require('@google-cloud/vision');
+    _client = new vision.ImageAnnotatorClient();
+  }
   return _client;
 }
 
@@ -70,8 +77,10 @@ function buildVisualLines(words: OcrWord[]): string[] {
  * { text, confidence, lines }. Disponible para cualquier sesión autenticada
  * (incluidos los kioskos anónimos, que solo necesitan leer etiquetas).
  */
-export const ocrImage = functions
-  .runWith({ memory: '512MB', timeoutSeconds: 30 })
+// maxInstances: tope de coste de Cloud Vision ante un abuso o un bucle del cliente.
+// Es por región: con las dos regiones de regions.ts, el tope total es 10.
+export const ocrImage = callable
+  .runWith({ memory: '512MB', timeoutSeconds: 30, maxInstances: 5 })
   .https.onCall(async (data: any, context: any) => {
     if (!context.auth) {
       throw new functions.https.HttpsError('unauthenticated', 'Usuario no autenticado.');

@@ -1,4 +1,5 @@
 import * as functions from 'firebase-functions';
+import { callable } from './regions';
 import { admin } from './firebaseAdmin';
 import { resolveOperationalActor } from './authz';
 
@@ -22,7 +23,7 @@ const assertChaperoAccess = async (actor: { role: string; uid: string; section: 
 
 const generateItemId = (uid: string): string => `${uid}-${Date.now()}`;
 
-export const chaperoOperate = functions.https.onCall(async (data: any, context: any) => {
+export const chaperoOperate = callable.https.onCall(async (data: any, context: any) => {
   const actor = await resolveOperationalActor(context, data?.session);
   await assertChaperoAccess(actor);
 

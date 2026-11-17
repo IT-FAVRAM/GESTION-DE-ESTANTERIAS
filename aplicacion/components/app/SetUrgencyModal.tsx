@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, Loader2 } from 'lucide-react';
-import { httpsCallable, getFunctions } from 'firebase/functions';
+import { httpsCallable } from 'firebase/functions';
+import { functions } from '../../lib/firebase';
 
 interface SetUrgencyModalProps {
   isOpen: boolean;
@@ -31,7 +32,6 @@ export const SetUrgencyModal: React.FC<SetUrgencyModalProps> = ({
     setLoading(true);
 
     try {
-      const functions = getFunctions();
       const setPinnedFn = httpsCallable(functions, 'createUrgentAlert');
 
       await setPinnedFn({

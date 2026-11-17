@@ -24,7 +24,8 @@
  */
 
 import * as functions from 'firebase-functions';
-import Anthropic from '@anthropic-ai/sdk';
+import { callable } from './regions';
+import type Anthropic from '@anthropic-ai/sdk';
 
 const MAX_IMAGE_BYTES = 7 * 1024 * 1024; // ~5 MB de imagen en base64
 const MODEL = 'claude-opus-4-8';
@@ -35,7 +36,11 @@ function getClient(): Anthropic {
   if (!_client) {
     const apiKey = process.env.ANTHROPIC_API_KEY;
     if (!apiKey) throw new Error('NO_API_KEY');
-    _client = new Anthropic({ apiKey });
+    // Carga perezosa: todas las funciones comparten index.ts; con un import
+    // global, cada arranque en frío (ubicar, retirar…) cargaba este SDK.
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const AnthropicSdk: typeof Anthropic = require('@anthropic-ai/sdk').default;
+    _client = new AnthropicSdk({ apiKey });
   }
   return _client;
 }
@@ -136,8 +141,10 @@ function normalize(parsed: any): CountResult {
  * countPieces — recibe { imageBase64, mode, thicknessMm? } y devuelve el conteo.
  * Disponible para cualquier sesión autenticada.
  */
-export const countPieces = functions
-  .runWith({ memory: '1GB', timeoutSeconds: 120, secrets: ['ANTHROPIC_API_KEY'] })
+// maxInstances: tope de coste de la API de Anthropic ante un abuso o un bucle del cliente.
+// Es por región: con las dos regiones de regions.ts, el tope total es 10.
+export const countPieces = callable
+  .runWith({ memory: '1GB', timeoutSeconds: 120, secrets: ['ANTHROPIC_API_KEY'], maxInstances: 5 })
   .https.onCall(async (data: any, context: any) => {
     if (!context.auth) {
       throw new functions.https.HttpsError('unauthenticated', 'Usuario no autenticado.');

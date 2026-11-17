@@ -1,4 +1,5 @@
 import * as functions from 'firebase-functions';
+import { callable } from './regions';
 import { admin } from './firebaseAdmin';
 import { requireAllowedRoles } from './authz';
 import { getUsersByRole, sendPushToUsers } from './push';
@@ -11,7 +12,7 @@ const normalizeRole = (value?: string | null) => String(value || '').trim().toUp
 const ALLOWED_ROLES = new Set(['OPERARIO', 'CARRETILLERO', 'JEFE_SECCION', 'CALIDAD', 'ADMIN', 'SUPERADMIN', 'SOLO_VISUAL', 'RECEPCIONES']);
 const ALLOWED_SECTIONS = new Set(['PRENSAS_MECANIZADO', 'PLEGADORA', 'SOLDADURA', 'SXP', 'ROBOT_PLEGADO', 'REPASADO', 'ZINCADO', 'PINTURA', 'LASER', 'CALIDAD', 'OTROS', 'MECANIZADO', 'PRENSAS']);
 
-export const adminOperate = functions.https.onCall(async (data: any, context: any) => {
+export const adminOperate = callable.https.onCall(async (data: any, context: any) => {
   await requireAllowedRoles(context, ['SUPERADMIN']);
   const op = String(data?.op || '');
   const payload = data?.payload || {};
@@ -162,7 +163,7 @@ export const adminOperate = functions.https.onCall(async (data: any, context: an
   throw new functions.https.HttpsError('invalid-argument', `Operacion desconocida: ${op}`);
 });
 
-export const resolveDeviceConfig = functions.https.onCall(async (data: any, context: any) => {
+export const resolveDeviceConfig = callable.https.onCall(async (data: any, context: any) => {
   if (!context.auth) {
     throw new functions.https.HttpsError('unauthenticated', 'Usuario no autenticado.');
   }
@@ -230,7 +231,7 @@ export const resolveDeviceConfig = functions.https.onCall(async (data: any, cont
 
 const ALLOWED_MESSAGE_TARGETS = new Set(['ALL', 'JEFE_SECCION', 'CALIDAD', 'CARRETILLERO', 'ADMIN', 'SUPERADMIN']);
 
-export const sendAdminMessage = functions.https.onCall(async (data: any, context: any) => {
+export const sendAdminMessage = callable.https.onCall(async (data: any, context: any) => {
   const user = await requireAllowedRoles(context, ['ADMIN', 'SUPERADMIN']);
 
   const title = String(data?.title || '').trim();
@@ -274,7 +275,7 @@ export const sendAdminMessage = functions.https.onCall(async (data: any, context
   return { ok: true, successCount: pushResult.successCount, failureCount: pushResult.failureCount };
 });
 
-export const deviceHeartbeat = functions.https.onCall(async (data: any, context: any) => {
+export const deviceHeartbeat = callable.https.onCall(async (data: any, context: any) => {
   if (!context.auth) {
     throw new functions.https.HttpsError('unauthenticated', 'Usuario no autenticado.');
   }
@@ -297,7 +298,7 @@ export const deviceHeartbeat = functions.https.onCall(async (data: any, context:
 });
 
 /** Setup: Crear usuario, documento de usuario y dispositivo (SOLO SUPERADMIN) */
-export const setupUser = functions.https.onCall(async (data: any, context: any) => {
+export const setupUser = callable.https.onCall(async (data: any, context: any) => {
   await requireAllowedRoles(context, ['SUPERADMIN']);
   const db = admin.firestore();
   const auth = admin.auth();
@@ -363,7 +364,7 @@ export const setupUser = functions.https.onCall(async (data: any, context: any) 
  * búsqueda debe hacerse server-side con el Admin SDK. Solo devuelve el email
  * (nunca rol, sección u otros campos) para no exponer datos de usuarios.
  */
-export const resolveLoginEmail = functions.https.onCall(async (data: any) => {
+export const resolveLoginEmail = callable.https.onCall(async (data: any) => {
   const nameOrEmail = normalize(data?.nameOrEmail);
   if (!nameOrEmail) {
     throw new functions.https.HttpsError('invalid-argument', 'nameOrEmail requerido.');

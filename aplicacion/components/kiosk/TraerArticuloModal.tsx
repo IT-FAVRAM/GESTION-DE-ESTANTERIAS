@@ -5,8 +5,13 @@ import { SHELF_DEFINITIONS } from '../../lib/firestoreSchema';
 import { parseScanInput, parseScanInputLenient } from '../../lib/qrParser';
 import { REQUEST_SECTIONS, type RequestSection } from '../../lib/operative/requestSections';
 import SoldaduraStationPicker from '../common/SoldaduraStationPicker';
-import CameraQRScanner from '../common/CameraQRScanner';
+// Lazy: html5-qrcode pesa ~400 KB; fuera de la carga inicial, pero se precarga en
+// ocioso para que la cámara abra al instante y funcione sin conexión.
+const loadCameraQRScanner = () => import('../common/CameraQRScanner');
+const CameraQRScanner = React.lazy(loadCameraQRScanner);
+scheduleIdlePrefetch(loadCameraQRScanner);
 import { FEATURE_CAMERA_QR_SCAN } from '../../lib/featureFlags';
+import { scheduleIdlePrefetch } from '../../lib/idlePrefetch';
 import { useOfLookup } from '../../hooks/useOfLookup';
 import OfLookupIndicator from '../erp/OfLookupIndicator';
 import type { ErpOfArticle } from '../../lib/erp/ofLookupApi';
@@ -657,7 +662,9 @@ const TraerArticuloModal: React.FC<TraerArticuloModalProps> = ({
 
       {/* Camera scanners */}
       {showCameraQR && (
-        <CameraQRScanner onScan={handleCameraQRScan} onClose={() => setShowCameraQR(false)} />
+        <React.Suspense fallback={<div className="p-4 text-center">Cargando escáner…</div>}>
+          <CameraQRScanner onScan={handleCameraQRScan} onClose={() => setShowCameraQR(false)} />
+        </React.Suspense>
       )}
       {showCameraOCR && (
         <React.Suspense fallback={<div className="p-4 text-center">Cargando escáner OCR...</div>}>

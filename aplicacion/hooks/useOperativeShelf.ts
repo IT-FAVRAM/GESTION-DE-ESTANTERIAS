@@ -150,7 +150,7 @@ export function useOperativeShelf({
 }: UseOperativeShelfParams) {
   const shelf = useShelf(shelfCode);
   const { locations, loading, shelfDef, ubicar, ubicarMulti, retirar, retirarDeUbicacion, mover, findArticle, validateShelfAccess, takeLastError, totalArticles, totalOccupied, totalEmpty } = shelf;
-  const { createPickupRequest, createDeliveryRequest, createBajarMaterialRequest } = usePickupQueue();
+  const { createPickupRequest, createDeliveryRequest, createBajarMaterialRequest } = usePickupQueue({ subscribe: false });
 
   // ── Estado de flujo ────────────────────────────────────────────────────────
   const [action, setAction] = useState<OperativeAction>('idle');

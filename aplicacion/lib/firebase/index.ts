@@ -42,7 +42,10 @@ const initDb = (): Firestore => {
 };
 
 export const db = initDb();
-export const functions = getFunctions(app);
+// Región Europa, junto a Firestore (eur3). Debe coincidir con APP_REGION de
+// servidor/src/regions.ts. Antes: us-central1 por defecto (cruce del Atlántico).
+export const FUNCTIONS_REGION = 'europe-west1';
+export const functions = getFunctions(app, FUNCTIONS_REGION);
 export const storage = getStorage(app);
 
 export const getMessagingInstance = async (): Promise<Messaging | null> => {
