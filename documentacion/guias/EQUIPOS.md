@@ -11,7 +11,7 @@ Ven la información de la sección pero no pueden operar.
 | Equipo | Tipo | deviceId | Notas |
 |---|---|---|---|
 | Ordenador plegadora (AMADA) | Ordenador | `device_1783320319826_vt0sal` | |
-| Ordenador plegadora 2 | Ordenador | `device_1781522157962_dq47z` | |
+| Ordenador plegadora 2 | Ordenador | `device_1781522157962_dq474z` | |
 | Tablet plegadora | Tablet | `device_1781787230852_y56p4q` | |
 
 ## Autoplegadora
