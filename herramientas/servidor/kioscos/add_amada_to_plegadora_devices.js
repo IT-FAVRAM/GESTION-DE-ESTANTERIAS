@@ -35,6 +35,16 @@ async function run() {
       console.log(`${label}: no es kiosko de plegadora, se omite`);
       continue;
     }
+    // Al pulsar una estantería, el kiosko solo deja entrar si está en kiosks.shelves.
+    if (d.kioskId) {
+      const kref = db.collection('kiosks').doc(d.kioskId);
+      const ksnap = await kref.get();
+      const kshelves = ksnap.exists && Array.isArray(ksnap.data().shelves) ? ksnap.data().shelves : null;
+      if (kshelves && !kshelves.includes(SHELF)) {
+        console.log(`  kiosks/${d.kioskId}.shelves: ${JSON.stringify(kshelves)} -> ${JSON.stringify([...kshelves, SHELF])}`);
+        if (APPLY) await kref.update({ shelves: [...kshelves, SHELF], updatedAt: new Date().toISOString() });
+      }
+    }
     if (current.includes(SHELF)) {
       console.log(`${label}: ya tiene ${SHELF} ${JSON.stringify(current)}`);
       continue;
