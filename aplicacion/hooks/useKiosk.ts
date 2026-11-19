@@ -140,8 +140,8 @@ export const useKiosk = (kioskId: string | null | undefined, allowedShelves?: st
   }, [kioskId, allowedShelves]);
 
   const setCurrentShelf = (shelf: string, force = false) => {
-    const allowedShelvesList = kiosk?.shelves || [];
-    const isAllowed = allowedShelvesList.includes(shelf);
+    // Mismas estanterías que muestra el selector: las del kiosko y las del dispositivo.
+    const isAllowed = (kiosk?.shelves || []).includes(shelf) || (allowedShelves || []).includes(shelf);
     if (isAllowed || force) {
       setCurrentShelfState(shelf);
       const storageKey = kioskId ? `kiosk-${kioskId}-shelf` : 'device-shelf';
