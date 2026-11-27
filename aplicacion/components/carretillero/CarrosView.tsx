@@ -15,7 +15,7 @@
 import React, { useMemo, useState } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import { useDeviceConfig } from '../../hooks/useDeviceConfig';
-import { CART_DEFINITIONS, type WarehouseSection } from '../../lib/firestoreSchema';
+import { CART_DEFINITIONS, type Shelf, type WarehouseSection } from '../../lib/firestoreSchema';
 import { buildOperativeConfig } from '../../lib/operative/operativeConfig';
 import { useOperativeShelf } from '../../hooks/useOperativeShelf';
 import OperativeShelfArea from '../operative/OperativeShelfArea';
@@ -24,15 +24,27 @@ import OperativeActionButtons from '../operative/OperativeActionButtons';
 interface CarrosViewProps {
   onBack?: () => void;
   section?: WarehouseSection;
+  /** Lista propia de estanterías (p.ej. materiales de Mecanizado) en vez de los carros. */
+  shelves?: Shelf[];
+  title?: string;
+  /** Texto de lo que se elige ("carro", "estantería"). */
+  pickLabel?: string;
+  /** Nombre de cada ubicación ("baldas", "ubicaciones"). */
+  unitLabel?: string;
+  /** Bloquea la operativa a la estantería elegida (kioskos). */
+  lockToSelected?: boolean;
 }
 
-const CarrosView: React.FC<CarrosViewProps> = ({ onBack, section }) => {
+const CarrosView: React.FC<CarrosViewProps> = ({
+  onBack, section, shelves, title = 'GESTIÓN DE CARROS', pickLabel = 'carro', unitLabel = 'baldas', lockToSelected = false,
+}) => {
   const { role, displayName, operarioId, firebaseUser, deviceId } = useAuth();
   const { excludedCarts } = useDeviceConfig(deviceId);
   const effectiveOperarioId = operarioId ?? firebaseUser?.uid ?? '';
 
   // Filtrar carros por sección (si se especifica) y por exclusiones del dispositivo
   const availableCarts = useMemo(() => {
+    if (shelves) return shelves;
     let carts = CART_DEFINITIONS;
     if (section) {
       carts = carts.filter((c) => c.section === section);
@@ -41,14 +53,17 @@ const CarrosView: React.FC<CarrosViewProps> = ({ onBack, section }) => {
       carts = carts.filter((c) => !excludedCarts.includes(c.code));
     }
     return carts;
-  }, [section, excludedCarts]);
+  }, [shelves, section, excludedCarts]);
 
   const [selectedCart, setSelectedCart] = useState<string>(availableCarts[0]?.code ?? '');
   const cartDef = availableCarts.find((c) => c.code === selectedCart);
 
   const config = useMemo(
-    () => buildOperativeConfig(role ?? 'CARRETILLERO', { currentShelfCode: selectedCart }),
-    [role, selectedCart],
+    () => buildOperativeConfig(role ?? 'CARRETILLERO', {
+      currentShelfCode: selectedCart,
+      ...(lockToSelected ? { lockedShelfCode: selectedCart } : {}),
+    }),
+    [role, selectedCart, lockToSelected],
   );
 
   const engine = useOperativeShelf({
@@ -73,8 +88,8 @@ const CarrosView: React.FC<CarrosViewProps> = ({ onBack, section }) => {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div>
-                <h1 className="text-lg font-black text-slate-900 tracking-tight">GESTIÓN DE CARROS</h1>
-                <p className="text-xs text-slate-500">Operaciones en carros</p>
+                <h1 className="text-lg font-black text-slate-900 tracking-tight">{title}</h1>
+                <p className="text-xs text-slate-500">Operaciones en {shelves ? 'estanterías' : 'carros'}</p>
               </div>
             </div>
             <button
@@ -89,7 +104,7 @@ const CarrosView: React.FC<CarrosViewProps> = ({ onBack, section }) => {
       {/* Selector de carro + acciones */}
       <div className="flex-shrink-0 bg-white border-b border-slate-200 px-3 py-2">
         <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2">
-          Selecciona un carro
+          Selecciona un {pickLabel}
         </p>
         <div className="flex gap-2 overflow-x-auto pb-1">
           {availableCarts.map((cart) => (
@@ -108,7 +123,7 @@ const CarrosView: React.FC<CarrosViewProps> = ({ onBack, section }) => {
         </div>
         {cartDef && (
           <p className="text-xs text-slate-400 mt-1.5">
-            {cartDef.locationCount} baldas · {cartDef.section}
+            {cartDef.locationCount} {unitLabel} · {cartDef.section}
           </p>
         )}
         {/* Botones de acción (operativos) cuando está idle */}
@@ -125,7 +140,7 @@ const CarrosView: React.FC<CarrosViewProps> = ({ onBack, section }) => {
           <OperativeShelfArea engine={engine} config={config} fullscreenGrid userSection={null} />
         ) : (
           <div className="flex items-center justify-center h-full text-slate-500">
-            Selecciona un carro
+            Selecciona un {pickLabel}
           </div>
         )}
       </div>

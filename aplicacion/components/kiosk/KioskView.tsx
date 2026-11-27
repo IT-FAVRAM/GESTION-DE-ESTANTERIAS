@@ -13,7 +13,7 @@ import OperativeActionButtons from '../operative/OperativeActionButtons';
 import OperativeActionBar from '../operative/OperativeActionBar';
 import { useFormFactor } from '../../hooks/useFormFactor';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
-import { getCartsForSection, type WarehouseSection } from '../../lib/firestoreSchema';
+import { getCartsForSection, isMaterialShelf, SHELF_DEFINITIONS, type WarehouseSection } from '../../lib/firestoreSchema';
 import CarrosView from '../carretillero/CarrosView';
 import { ArrowDownToLine, ArrowLeftRight, Bell, Eye, EyeOff, Package, PackageMinus, PanelLeftClose, PanelLeftOpen, ShoppingCart, Warehouse } from 'lucide-react';
 
@@ -62,12 +62,22 @@ const KioskView: React.FC = () => {
     // Unir con allowedShelves del dispositivo para que la búsqueda pueda navegar
     // a estanterías accesibles que no están en la lista fija del kiosko.
     const merged = new Set([...base, ...allowedShelves]);
-    return [...merged];
+    // Las estanterías de materiales no van en el selector: se abren con el botón MATERIALES.
+    return [...merged].filter((s) => !isMaterialShelf(s));
   }, [kiosk?.shelves, allowedShelves]);
   const shelfCode = currentShelf || assignedShelf || '';
 
+  // Botón MATERIALES: solo kioskos de Mecanizado y Prensas, y solo con las estanterías
+  // de materiales que el dispositivo tenga permitidas (si no, el servidor rechazaría operar).
+  const materialShelves = useMemo(
+    () => SHELF_DEFINITIONS.filter((s) => isMaterialShelf(s.code) && allowedShelves.includes(s.code)),
+    [allowedShelves],
+  );
+  const isPrensasMecanizado = section === 'PRENSAS_MECANIZADO' || ['PRE', 'MEC', 'PME'].includes(shelfCode.toUpperCase());
+
   const [showHelp, setShowHelp] = useState(false);
   const [showCarts, setShowCarts] = useState(false);
+  const [showMateriales, setShowMateriales] = useState(false);
   // Mostrar la estantería directamente al entrar (los kioskos de sección deben
   // ver su(s) estantería(s) sin pasar por la pantalla de acciones). Las acciones
   // (UBICAR/RETIRAR/...) quedan accesibles en la cabecera vía OperativeActionButtons.
@@ -127,6 +137,23 @@ const KioskView: React.FC = () => {
   if (showCarts) {
     return <CarrosView onBack={() => setShowCarts(false)} section={section} />;
   }
+
+  // Pantalla de materiales (mismo motor que los carros, con las estanterías MT)
+  if (showMateriales && materialShelves.length > 0) {
+    return (
+      <CarrosView
+        onBack={() => setShowMateriales(false)}
+        shelves={materialShelves}
+        title="MATERIALES"
+        pickLabel="estantería"
+        unitLabel="ubicaciones"
+        lockToSelected
+      />
+    );
+  }
+  const onMateriales = isPrensasMecanizado && materialShelves.length > 0
+    ? () => setShowMateriales(true)
+    : undefined;
 
   // Loading state takes priority to avoid race condition with empty state
   if (loading && !shelfCode) {
@@ -196,6 +223,7 @@ const KioskView: React.FC = () => {
           deviceId={deviceId}
           onLogout={logout}
           onHelp={() => setShowHelp(true)}
+          onMateriales={onMateriales}
         />
         <main className="flex-1 flex flex-col items-center justify-center p-4 w-full">
           {actionLanding}
@@ -219,6 +247,7 @@ const KioskView: React.FC = () => {
           deviceId={deviceId}
           onLogout={logout}
           onHelp={() => setShowHelp(true)}
+          onMateriales={onMateriales}
           searchSlotRef={setSearchHost}
         />
 
@@ -306,6 +335,7 @@ const KioskView: React.FC = () => {
         deviceId={deviceId}
         onLogout={logout}
         onHelp={() => setShowHelp(true)}
+        onMateriales={onMateriales}
         actionButtons={(!isTouch && showShelf && action === 'idle') ? (
           <OperativeActionButtons engine={engine} config={config} />
         ) : undefined}

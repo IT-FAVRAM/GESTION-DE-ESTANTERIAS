@@ -8,6 +8,7 @@ import {
   isReprocesosLocation,
   getShelfDefinition,
   generatePositions,
+  isMaterialShelf,
   ALL_SHELVES,
   SHELF_DEFINITIONS,
 } from './shelves';
@@ -244,6 +245,26 @@ describe('generatePositions', () => {
     const positions = generatePositions(pin);
     expect(positions).toContain('SUELO');
     expect(positions).toHaveLength(pin.locationCount);
+  });
+});
+
+// ── Materiales de Mecanizado (MT1) ────────────────────────────────────────────
+
+describe('MT1 (materiales Mecanizado)', () => {
+  it('tiene las 12 ubicaciones MAT. MEC 001-012 sin repetir', () => {
+    const mt1 = getShelfDefinition('MT1')!;
+    const positions = generatePositions(mt1);
+    expect(positions).toHaveLength(12);
+    expect(new Set(positions).size).toBe(12);
+    expect(positions).toContain('MAT. MEC 001');
+    expect(positions).toContain('MAT. MEC 012');
+    expect(mt1.locationCount).toBe(12);
+    expect(mt1.section).toBe('PRENSAS_MECANIZADO');
+  });
+
+  it('se reconoce como estantería de materiales y las demás no', () => {
+    expect(isMaterialShelf('MT1')).toBe(true);
+    expect(isMaterialShelf('PRE')).toBe(false);
   });
 });
 

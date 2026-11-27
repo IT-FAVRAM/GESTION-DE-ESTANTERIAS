@@ -504,7 +504,42 @@ export const SHELF_DEFINITIONS: Shelf[] = [
       ],
     },
   },
+  {
+    code: 'MT1',
+    name: 'Materiales Mecanizado 1',
+    section: 'PRENSAS_MECANIZADO',
+    type: 'shelf',
+    locationCount: 12,
+    layout: {
+      zones: [{ name: 'MATERIALES', range: [1, 12], color: '#8b5cf6' }],
+      physicalBlocks: [
+        {
+          id: 'mt1-main',
+          title: 'Materiales Mecanizado 1',
+          subtitle: '2 columnas de 5 + 2 baldas centrales · MAT. MEC 001-012',
+          zoneName: 'MATERIALES',
+          fullWidth: true,
+          // Columnas laterales 001-005 y 006-010; las dos baldas del centro son 011 y 012.
+          rows: [
+            ['MAT. MEC 001', null,           'MAT. MEC 006'],
+            ['MAT. MEC 002', 'MAT. MEC 011', 'MAT. MEC 007'],
+            ['MAT. MEC 003', null,           'MAT. MEC 008'],
+            ['MAT. MEC 004', 'MAT. MEC 012', 'MAT. MEC 009'],
+            ['MAT. MEC 005', null,           'MAT. MEC 010'],
+          ],
+        },
+      ],
+    },
+  },
 ];
+
+/**
+ * Estanterías de materiales de Mecanizado: no van en el selector del kiosko, se
+ * abren desde el botón MATERIALES (y solo si el dispositivo las tiene permitidas).
+ */
+export const MATERIAL_SHELF_CODES: readonly string[] = ['MT1'];
+
+export const isMaterialShelf = (code: string): boolean => MATERIAL_SHELF_CODES.includes(code);
 
 export const CART_DEFINITIONS: Shelf[] = [
   {
