@@ -42,5 +42,5 @@ Qué debe hacer la app, explicado desde el punto de vista del usuario.
 
 Notas y planes de trabajo ya realizados. Sirven para entender **por qué** se hizo algo, no para usar la app.
 
-- [`planes/`](planes/): planes de cambios concretos (por fecha).
-- [`sesiones/`](sesiones/): resúmenes de sesiones de trabajo.
+- [`historico/planes/`](historico/planes/): planes de cambios concretos (por fecha).
+- [`historico/sesiones/`](historico/sesiones/): resúmenes de sesiones de trabajo.

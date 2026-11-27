@@ -129,3 +129,7 @@ herramientas/servidor/migraciones/backup_*.json
 
 # Videos corporativos: pesan mucho y no son codigo (se guardan en documentacion/videos/ sin versionar)
 *.mp4
+
+# Copias de seguridad de ramas borradas y perfil del navegador del kiosko local (solo local)
+archivo-ramas/
+kiosko-local/
