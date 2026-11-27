@@ -120,14 +120,20 @@ const KioskView: React.FC = () => {
     [section, excludedCarts],
   );
 
+  // Modo MATERIALES: el mismo kiosko (cabecera, selector y área), con la estantería MT elegida.
+  const [materialCode, setMaterialCode] = useState<string | null>(null);
+  const activeMaterial = materialShelves.find((s) => s.code === materialCode) ?? materialShelves[0];
+  const materialesMode = showMateriales && !!activeMaterial;
+  const activeCode = materialesMode ? activeMaterial.code : shelfCode;
+
   const config = useMemo(
-    () => buildOperativeConfig('OPERARIO', { lockedShelfCode: shelfCode, section }),
-    [shelfCode, section],
+    () => buildOperativeConfig('OPERARIO', { lockedShelfCode: activeCode, section }),
+    [activeCode, section],
   );
 
   const engine = useOperativeShelf({
     config,
-    shelfCode,
+    shelfCode: activeCode,
     operarioId: effectiveOperarioId,
     displayName,
   });
@@ -139,19 +145,6 @@ const KioskView: React.FC = () => {
     return <CarrosView onBack={() => setShowCarts(false)} section={section} />;
   }
 
-  // Pantalla de materiales (mismo motor que los carros, con las estanterías MT)
-  if (showMateriales && materialShelves.length > 0) {
-    return (
-      <CarrosView
-        onBack={() => setShowMateriales(false)}
-        shelves={materialShelves}
-        title="MATERIALES"
-        pickLabel="estantería"
-        unitLabel="ubicaciones"
-        lockToSelected
-      />
-    );
-  }
   const onMateriales = materialShelves.length > 0 ? () => setShowMateriales(true) : undefined;
 
   // Loading state takes priority to avoid race condition with empty state
@@ -165,6 +158,59 @@ const KioskView: React.FC = () => {
   }
 
   if (!shelfCode) return <KioskEmptyState />;
+
+  // Materiales: mismo diseño que el kiosko (cabecera, selector arriba y estantería), con colores.
+  if (materialesMode) {
+    const cambiarMaterial = (code: string) => {
+      if (action !== 'idle') cancelAction();
+      setMaterialCode(code);
+    };
+    const cerrarMateriales = () => {
+      if (action !== 'idle') cancelAction();
+      setShowMateriales(false);
+    };
+    const codigosMateriales = materialShelves.map((s) => s.code);
+    return (
+      <div className="h-dvh w-full bg-sky-50 flex flex-col relative overflow-hidden">
+        <KioskHeader
+          shelfName={shelfDef?.name || ''}
+          shelfCode={activeCode}
+          totalOccupied={totalOccupied}
+          totalEmpty={totalEmpty}
+          totalArticles={totalArticles}
+          displayName={displayName}
+          operarioId={operarioId}
+          deviceId={deviceId}
+          onLogout={logout}
+          onBack={cerrarMateriales}
+          onHelp={() => setShowHelp(true)}
+          actionButtons={(!isTouch && action === 'idle') ? (
+            <OperativeActionButtons engine={engine} config={config} />
+          ) : undefined}
+        />
+        {codigosMateriales.length > 1 && (
+          <div className="bg-sky-50 border-b border-slate-200 px-4 py-2 flex justify-center">
+            <ShelfSelector shelves={codigosMateriales} currentShelf={activeCode} onSelectShelf={cambiarMaterial} />
+          </div>
+        )}
+        <div className="flex-1 min-h-0 min-w-0 w-full flex flex-col">
+          <OperativeShelfArea
+            engine={engine}
+            config={config}
+            fullscreenGrid
+            forceSingleBlock
+            hideKpiStrip
+            compactSearch
+            colorOnly
+            userSection={null}
+            accessibleShelves={codigosMateriales}
+          />
+        </div>
+        {isTouch && <OperativeActionBar engine={engine} config={config} />}
+        {showHelp && <KioskHelpModal bajarMaterial={!!config.actions.bajarMaterial} onClose={() => setShowHelp(false)} />}
+      </div>
+    );
+  }
 
   const showArea = showShelf || action !== 'idle';
   const selectShelf = (s: string) => {

@@ -12,6 +12,8 @@ interface KioskHeaderProps {
   operarioId: string | null;
   deviceId: string;
   onLogout: () => Promise<void> | void;
+  /** Vuelve atrás (p.ej. salir de MATERIALES) en lugar de cerrar sesión. */
+  onBack?: () => void;
   onInfo?: () => void;
   /** Abre la ayuda "¿Cómo funciona?". */
   onHelp?: () => void;
@@ -31,6 +33,7 @@ const KioskHeader: React.FC<KioskHeaderProps> = ({
   shelfName,
   shelfCode,
   onLogout,
+  onBack,
   onInfo,
   onHelp,
   onMateriales,
@@ -64,6 +67,7 @@ const KioskHeader: React.FC<KioskHeaderProps> = ({
       </>
     )}
     onInfo={onInfo}
+    onBack={onBack}
     onLogout={() => onLogout()}
   />
 );
