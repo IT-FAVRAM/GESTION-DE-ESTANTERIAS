@@ -531,13 +531,45 @@ export const SHELF_DEFINITIONS: Shelf[] = [
       ],
     },
   },
+  {
+    code: 'MT2',
+    name: 'Materiales Mecanizado 2',
+    section: 'PRENSAS_MECANIZADO',
+    type: 'shelf',
+    locationCount: 20,
+    layout: {
+      zones: [{ name: 'MATERIALES', range: [13, 32], color: '#8b5cf6' }],
+      physicalBlocks: [
+        {
+          id: 'mt2-main',
+          title: 'Materiales Mecanizado 2',
+          subtitle: '2 columnas de 10 · MAT. MEC 013-032',
+          zoneName: 'MATERIALES',
+          fullWidth: true,
+          // Columna izquierda 013-022 y derecha 023-032, de arriba abajo.
+          rows: [
+            ['MAT. MEC 013', 'MAT. MEC 023'],
+            ['MAT. MEC 014', 'MAT. MEC 024'],
+            ['MAT. MEC 015', 'MAT. MEC 025'],
+            ['MAT. MEC 016', 'MAT. MEC 026'],
+            ['MAT. MEC 017', 'MAT. MEC 027'],
+            ['MAT. MEC 018', 'MAT. MEC 028'],
+            ['MAT. MEC 019', 'MAT. MEC 029'],
+            ['MAT. MEC 020', 'MAT. MEC 030'],
+            ['MAT. MEC 021', 'MAT. MEC 031'],
+            ['MAT. MEC 022', 'MAT. MEC 032'],
+          ],
+        },
+      ],
+    },
+  },
 ];
 
 /**
  * Estanterías de materiales de Mecanizado: no van en el selector del kiosko, se
  * abren desde el botón MATERIALES (y solo si el dispositivo las tiene permitidas).
  */
-export const MATERIAL_SHELF_CODES: readonly string[] = ['MT1'];
+export const MATERIAL_SHELF_CODES: readonly string[] = ['MT1', 'MT2'];
 
 export const isMaterialShelf = (code: string): boolean => MATERIAL_SHELF_CODES.includes(code);
 
