@@ -3,7 +3,6 @@ import { useAuth } from '../../hooks/useAuth';
 import { useKiosk } from '../../hooks/useKiosk';
 import { useDeviceConfig } from '../../hooks/useDeviceConfig';
 import ShelfSelector from './ShelfSelector';
-import DeviceInfoModal from '../common/DeviceInfoModal';
 import KioskEmptyState from './KioskEmptyState';
 import KioskHeader from './KioskHeader';
 import KioskHelpModal from './KioskHelpModal';
@@ -67,7 +66,6 @@ const KioskView: React.FC = () => {
   }, [kiosk?.shelves, allowedShelves]);
   const shelfCode = currentShelf || assignedShelf || '';
 
-  const [showDeviceInfo, setShowDeviceInfo] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
   const [showCarts, setShowCarts] = useState(false);
   // Mostrar la estantería directamente al entrar (los kioskos de sección deben
@@ -197,15 +195,11 @@ const KioskView: React.FC = () => {
           operarioId={operarioId}
           deviceId={deviceId}
           onLogout={logout}
-          onInfo={() => setShowDeviceInfo(true)}
           onHelp={() => setShowHelp(true)}
         />
         <main className="flex-1 flex flex-col items-center justify-center p-4 w-full">
           {actionLanding}
         </main>
-        {showDeviceInfo && (
-          <DeviceInfoModal deviceId={deviceId} onClose={() => setShowDeviceInfo(false)} />
-        )}
         {showHelp && <KioskHelpModal bajarMaterial={!!config.actions.bajarMaterial} onClose={() => setShowHelp(false)} />}
       </div>
     );
@@ -224,7 +218,6 @@ const KioskView: React.FC = () => {
           operarioId={operarioId}
           deviceId={deviceId}
           onLogout={logout}
-          onInfo={() => setShowDeviceInfo(true)}
           onHelp={() => setShowHelp(true)}
           searchSlotRef={setSearchHost}
         />
@@ -272,6 +265,8 @@ const KioskView: React.FC = () => {
               forceSingleBlock
               fitHeight
               searchPortalTarget={searchHost}
+              hideKpiStrip
+              compactSearch
               userSection={null}
               setShelfCode={setShelfFromArea}
               accessibleShelves={effectiveShelves}
@@ -292,9 +287,6 @@ const KioskView: React.FC = () => {
           )}
         </div>
 
-        {showDeviceInfo && (
-          <DeviceInfoModal deviceId={deviceId} onClose={() => setShowDeviceInfo(false)} />
-        )}
         {showHelp && <KioskHelpModal bajarMaterial={!!config.actions.bajarMaterial} onClose={() => setShowHelp(false)} />}
       </div>
     );
@@ -312,7 +304,6 @@ const KioskView: React.FC = () => {
         operarioId={operarioId}
         deviceId={deviceId}
         onLogout={logout}
-        onInfo={() => setShowDeviceInfo(true)}
         onHelp={() => setShowHelp(true)}
         actionButtons={(!isTouch && showShelf && action === 'idle') ? (
           <OperativeActionButtons engine={engine} config={config} />
@@ -347,6 +338,8 @@ const KioskView: React.FC = () => {
             config={config}
             fullscreenGrid
             forceSingleBlock
+            hideKpiStrip
+            compactSearch
             userSection={null}
             setShelfCode={setShelfFromArea}
             accessibleShelves={effectiveShelves}
@@ -358,9 +351,6 @@ const KioskView: React.FC = () => {
 
       {/* La inspección de celda la renderiza OperativeShelfArea (antes se
           mostraban DOS overlays apilados: este drawer + el modal del área). */}
-      {showDeviceInfo && (
-        <DeviceInfoModal deviceId={deviceId} onClose={() => setShowDeviceInfo(false)} />
-      )}
       {showHelp && <KioskHelpModal bajarMaterial={!!config.actions.bajarMaterial} onClose={() => setShowHelp(false)} />}
     </div>
   );
