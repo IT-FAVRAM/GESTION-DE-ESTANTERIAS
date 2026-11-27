@@ -9,6 +9,7 @@ import {
   getShelfDefinition,
   generatePositions,
   isMaterialShelf,
+  hasMecanizadoAccess,
   ALL_SHELVES,
   SHELF_DEFINITIONS,
 } from './shelves';
@@ -272,6 +273,14 @@ describe('MT1 (materiales Mecanizado)', () => {
     expect(mt2).toContain('MAT. MEC 032');
     expect(mt2Def.locationCount).toBe(20);
     expect(mt2.some((p) => mt1.includes(p))).toBe(false);
+  });
+
+  it('hasMecanizadoAccess: PRE, MEC o PME (asignada o permitida) dan acceso; el resto no', () => {
+    expect(hasMecanizadoAccess(['PRE'])).toBe(true);
+    expect(hasMecanizadoAccess(['PLE', 'mec'])).toBe(true);
+    expect(hasMecanizadoAccess([null, undefined, 'PME'])).toBe(true);
+    expect(hasMecanizadoAccess(['PLE', 'CP1', 'SOL'])).toBe(false);
+    expect(hasMecanizadoAccess([])).toBe(false);
   });
 
   it('se reconoce como estantería de materiales y las demás no', () => {

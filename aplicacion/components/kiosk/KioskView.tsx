@@ -13,7 +13,7 @@ import OperativeActionButtons from '../operative/OperativeActionButtons';
 import OperativeActionBar from '../operative/OperativeActionBar';
 import { useFormFactor } from '../../hooks/useFormFactor';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
-import { getCartsForSection, isMaterialShelf, SHELF_DEFINITIONS, type WarehouseSection } from '../../lib/firestoreSchema';
+import { getCartsForSection, hasMecanizadoAccess, isMaterialShelf, SHELF_DEFINITIONS, type WarehouseSection } from '../../lib/firestoreSchema';
 import CarrosView from '../carretillero/CarrosView';
 import { ArrowDownToLine, ArrowLeftRight, Bell, Eye, EyeOff, Package, PackageMinus, PanelLeftClose, PanelLeftOpen, ShoppingCart, Warehouse } from 'lucide-react';
 
@@ -67,13 +67,14 @@ const KioskView: React.FC = () => {
   }, [kiosk?.shelves, allowedShelves]);
   const shelfCode = currentShelf || assignedShelf || '';
 
-  // Botón MATERIALES: solo kioskos de Mecanizado y Prensas, y solo con las estanterías
-  // de materiales que el dispositivo tenga permitidas (si no, el servidor rechazaría operar).
+  // Botón MATERIALES: todo dispositivo con acceso a la estantería de Mecanizado
+  // (asignada, permitida o del kiosko) ve las estanterías de materiales; el servidor aplica la misma regla.
   const materialShelves = useMemo(
-    () => SHELF_DEFINITIONS.filter((s) => isMaterialShelf(s.code) && allowedShelves.includes(s.code)),
-    [allowedShelves],
+    () => (hasMecanizadoAccess([assignedShelf, currentShelf, ...allowedShelves, ...(kiosk?.shelves ?? [])])
+      ? SHELF_DEFINITIONS.filter((s) => isMaterialShelf(s.code))
+      : []),
+    [assignedShelf, currentShelf, allowedShelves, kiosk?.shelves],
   );
-  const isPrensasMecanizado = section === 'PRENSAS_MECANIZADO' || ['PRE', 'MEC', 'PME'].includes(shelfCode.toUpperCase());
 
   const [showHelp, setShowHelp] = useState(false);
   const [showCarts, setShowCarts] = useState(false);
@@ -151,9 +152,7 @@ const KioskView: React.FC = () => {
       />
     );
   }
-  const onMateriales = isPrensasMecanizado && materialShelves.length > 0
-    ? () => setShowMateriales(true)
-    : undefined;
+  const onMateriales = materialShelves.length > 0 ? () => setShowMateriales(true) : undefined;
 
   // Loading state takes priority to avoid race condition with empty state
   if (loading && !shelfCode) {

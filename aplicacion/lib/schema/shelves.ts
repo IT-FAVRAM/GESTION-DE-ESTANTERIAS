@@ -573,6 +573,13 @@ export const MATERIAL_SHELF_CODES: readonly string[] = ['MT1', 'MT2'];
 
 export const isMaterialShelf = (code: string): boolean => MATERIAL_SHELF_CODES.includes(code);
 
+/** Estantería combinada de Prensas y Mecanizado (PRE, MEC y PME son la misma). */
+const MECANIZADO_SHELF_CODES = ['PRE', 'MEC', 'PME'];
+
+/** ¿Alguna de estas estanterías (asignada o permitida del dispositivo) es la de Mecanizado? */
+export const hasMecanizadoAccess = (codes: Array<string | null | undefined>): boolean =>
+  codes.some((c) => !!c && MECANIZADO_SHELF_CODES.includes(c.toUpperCase()));
+
 export const CART_DEFINITIONS: Shelf[] = [
   {
     code: 'CS',
