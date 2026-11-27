@@ -15,11 +15,15 @@ color 0B
 :: Opciones: PRENSAS, MECANIZADO, REPASADO, SOLDADURA, PINTURA, PLEGADORA, CALIDAD, ZINCADO
 set SECCION=PRENSAS
 
-:: URL de la app (deja la linea que necesites, comenta las otras)
-:: Produccion (Firebase):
-set APP_URL=https://gestion-de-estanterias.web.app/?kiosko=%SECCION%
-:: Desarrollo local (descomenta esta y comenta la de produccion):
-:: set APP_URL=https://localhost:3000/?kiosko=%SECCION%
+:: Modo: PRODUCCION (app de Firebase) o LOCAL (codigo de esta carpeta).
+:: En LOCAL, antes ejecuta INICIAR.bat y deja esa ventana abierta.
+set MODO=PRODUCCION
+
+if /I "%MODO%"=="LOCAL" (
+    set APP_URL=https://localhost:3000/?kiosko=%SECCION%
+) else (
+    set APP_URL=https://gestion-de-estanterias.web.app/?kiosko=%SECCION%
+)
 
 :: Navegador: CHROME o EDGE
 set NAVEGADOR=CHROME

@@ -96,7 +96,16 @@ const WMS_SHELF_SECTION: Record<string, string> = {
   CAM: 'AUTOPLEGADORA',
   CRP: 'AUTOPLEGADORA',
   LASER: 'LASER',
+  // Materiales de Mecanizado (pantalla MATERIALES del kiosko).
+  MT1: 'PRENSAS_MECANIZADO',
+  MT2: 'PRENSAS_MECANIZADO',
 };
+
+/**
+ * Estanterías de materiales de Mecanizado: las puede operar todo dispositivo
+ * con acceso a la estantería combinada PRE/MEC/PME, sin configurarlas una a una.
+ */
+const MECANIZADO_MATERIAL_SHELVES = new Set(['MT1', 'MT2']);
 
 /**
  * Secciones que pueden tener acceso adicional a otras secciones.
@@ -175,6 +184,12 @@ export const assertActorMayOperateShelf = (
     // (device.allowedShelves) — fuente de verdad única, igual que el frontend.
     const deviceAllowed = (actor.allowedShelves || []).map((s) => normalize(s));
     if (deviceAllowed.includes(shelf)) return;
+
+    // Materiales de Mecanizado: basta con tener acceso a PRE/MEC/PME (asignada o permitida).
+    if (
+      MECANIZADO_MATERIAL_SHELVES.has(shelf)
+      && [assignedShelfUpper, ...deviceAllowed].some((s) => canonicalizeShelf(s) === 'PRE')
+    ) return;
 
     // Compatibilidad: mapa estático de estanterías adicionales por kiosko.
     const additionalShelves = KIOSK_ADDITIONAL_SHELVES[assignedShelfUpper];

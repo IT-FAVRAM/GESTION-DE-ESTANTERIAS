@@ -90,6 +90,12 @@ interface OperativeShelfAreaProps {
   searchPortalTarget?: HTMLElement | null;
   /** Kiosko tablet horizontal: la estantería se estira al alto disponible. */
   fitHeight?: boolean;
+  /** Kiosko: oculta la franja de KPIs de escritorio. */
+  hideKpiStrip?: boolean;
+  /** Kiosko: buscador estrecho (no ocupa todo el ancho). */
+  compactSearch?: boolean;
+  /** Kiosko: ocupado en rojo y vacío en verde, sin códigos. */
+  colorOnly?: boolean;
 }
 
 const padPos = (p: string) => parseInt(p, 10);
@@ -102,7 +108,7 @@ const positionNumber = (posStr: string): string => {
   return Number.isNaN(n) ? raw : String(n);
 };
 
-const OperativeShelfArea: React.FC<OperativeShelfAreaProps> = ({ engine, config, setShelfCode, fullscreenGrid = true, forceSingleBlock = false, userSection = null, accessibleShelves = null, enableShelfSidebar = false, searchPortalTarget = null, fitHeight = false }) => {
+const OperativeShelfArea: React.FC<OperativeShelfAreaProps> = ({ engine, config, setShelfCode, fullscreenGrid = true, forceSingleBlock = false, userSection = null, accessibleShelves = null, enableShelfSidebar = false, searchPortalTarget = null, fitHeight = false, hideKpiStrip = false, compactSearch = false, colorOnly = false }) => {
   const {
     operarioId, displayName,
     action, scanData, selectedPositions, scannerActive, processing, feedback, dismissFeedback,
@@ -596,7 +602,7 @@ const OperativeShelfArea: React.FC<OperativeShelfAreaProps> = ({ engine, config,
       )}
 
       {/* ── Franja de KPIs (solo escritorio, idle) ── */}
-      {action === 'idle' && isDesktop && !loading && (
+      {action === 'idle' && isDesktop && !loading && !hideKpiStrip && (
         <OperativeKpiStrip
           locations={locations}
           shelfDef={shelfDef}
@@ -629,7 +635,7 @@ const OperativeShelfArea: React.FC<OperativeShelfAreaProps> = ({ engine, config,
         );
         return searchPortalTarget
           ? createPortal(searchBar, searchPortalTarget)
-          : <div className="flex-shrink-0" data-op-search>{searchBar}</div>;
+          : <div className={`flex-shrink-0 ${compactSearch ? 'max-w-md' : ''}`} data-op-search>{searchBar}</div>;
       })()}
 
       {/* ── Bandeja de escaneo (scan-first, idle) ── */}
@@ -668,6 +674,7 @@ const OperativeShelfArea: React.FC<OperativeShelfAreaProps> = ({ engine, config,
             fullscreenMode={fullscreenGrid}
             forceSingleBlock={forceSingleBlock}
             fitHeight={fitHeight}
+            colorOnly={colorOnly}
           />
         )}
       </div>

@@ -23,6 +23,7 @@ Qué debe hacer la app, explicado desde el punto de vista del usuario.
 | [KIOSK_SETUP_GUIDE.md](guias/KIOSK_SETUP_GUIDE.md) | Cómo configurar un kiosko |
 | [MOBILE_FEATURES_GUIDE.md](guias/MOBILE_FEATURES_GUIDE.md) | Funciones pensadas para el móvil |
 | [OFFLINE_GUIDE.md](guias/OFFLINE_GUIDE.md) | Funcionamiento sin conexión |
+| [EQUIPOS.md](guias/EQUIPOS.md) | Ordenadores y tablets por sección, con su ID de dispositivo |
 | [ACTUALIZAR_KIOSKOS_Y_BRIDGE.md](guias/ACTUALIZAR_KIOSKOS_Y_BRIDGE.md) | Qué hacer en kioskos y en el PC del bridge tras la reorganización del repositorio |
 
 ## Técnica (para quien programa)
@@ -41,5 +42,5 @@ Qué debe hacer la app, explicado desde el punto de vista del usuario.
 
 Notas y planes de trabajo ya realizados. Sirven para entender **por qué** se hizo algo, no para usar la app.
 
-- [`planes/`](planes/): planes de cambios concretos (por fecha).
-- [`sesiones/`](sesiones/): resúmenes de sesiones de trabajo.
+- [`historico/planes/`](historico/planes/): planes de cambios concretos (por fecha).
+- [`historico/sesiones/`](historico/sesiones/): resúmenes de sesiones de trabajo.

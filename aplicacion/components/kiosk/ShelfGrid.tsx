@@ -42,6 +42,8 @@ interface ShelfGridProps {
    * bloques se eligen con pestañas en vez de ◀ ▶.
    */
   fitHeight?: boolean;
+  /** Kiosko: ocupado en rojo y vacío en verde, sin códigos (la búsqueda sigue en rosa). */
+  colorOnly?: boolean;
 }
 
 const createEmptyLocation = (position: string, shelfCode?: string): ShelfLocationState => ({
@@ -332,6 +334,7 @@ interface BlockProps {
    * 'fill' = el rack se estira al alto disponible; 'natural' = alto justo.
    */
   fit?: 'fill' | 'natural';
+  colorOnly?: boolean;
 }
 
 const Block = React.memo(({
@@ -352,6 +355,7 @@ const Block = React.memo(({
   onCellDragLeave,
   onCellDrop,
   fit,
+  colorOnly = false,
 }: BlockProps) => {
   // Kiosko tablet horizontal: la cabecera de sección (título + ocupación +
   // plegar) sobra — el bloque se elige en las pestañas y los huecos URG ya
@@ -371,6 +375,7 @@ const Block = React.memo(({
           showReprocessCosts={showReprocessCosts}
           compact={compactRack}
           dense
+          colorOnly={colorOnly}
           fill={fit === 'fill'}
           createEmptyLocation={createEmptyLocation}
           onCellDragStart={onCellDragStart}
@@ -435,6 +440,7 @@ const Block = React.memo(({
               onCellPress={onCellPress}
               showReprocessCosts={showReprocessCosts}
               compact={compactRack}
+              colorOnly={colorOnly}
               createEmptyLocation={createEmptyLocation}
               onCellDragStart={onCellDragStart}
               onCellDragEnter={onCellDragEnter}
@@ -463,6 +469,7 @@ const ShelfGrid: React.FC<ShelfGridProps> = ({
   fullscreenMode = false,
   forceSingleBlock = false,
   fitHeight = false,
+  colorOnly = false,
   onCellDragStart,
   onCellDragEnter,
   onCellDragLeave,
@@ -774,6 +781,7 @@ const ShelfGrid: React.FC<ShelfGridProps> = ({
                       onCellDragLeave={onCellDragLeave}
                       onCellDrop={onCellDrop}
                       fit={fitThis}
+                      colorOnly={colorOnly}
                     />
                  </div>
                );

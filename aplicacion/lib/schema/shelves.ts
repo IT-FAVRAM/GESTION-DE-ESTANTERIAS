@@ -504,7 +504,81 @@ export const SHELF_DEFINITIONS: Shelf[] = [
       ],
     },
   },
+  {
+    code: 'MT1',
+    name: 'Materiales Mecanizado 1',
+    section: 'PRENSAS_MECANIZADO',
+    type: 'shelf',
+    locationCount: 12,
+    layout: {
+      zones: [{ name: 'MATERIALES', range: [1, 12], color: '#8b5cf6' }],
+      physicalBlocks: [
+        {
+          id: 'mt1-main',
+          title: 'Materiales Mecanizado 1',
+          subtitle: '2 columnas de 5 + 2 baldas centrales · MAT. MEC 001-012',
+          zoneName: 'MATERIALES',
+          fullWidth: true,
+          // Columnas laterales 001-005 y 006-010; las dos baldas del centro son 011 y 012.
+          rows: [
+            ['MAT. MEC 001', null,           'MAT. MEC 006'],
+            ['MAT. MEC 002', 'MAT. MEC 011', 'MAT. MEC 007'],
+            ['MAT. MEC 003', null,           'MAT. MEC 008'],
+            ['MAT. MEC 004', 'MAT. MEC 012', 'MAT. MEC 009'],
+            ['MAT. MEC 005', null,           'MAT. MEC 010'],
+          ],
+        },
+      ],
+    },
+  },
+  {
+    code: 'MT2',
+    name: 'Materiales Mecanizado 2',
+    section: 'PRENSAS_MECANIZADO',
+    type: 'shelf',
+    locationCount: 20,
+    layout: {
+      zones: [{ name: 'MATERIALES', range: [13, 32], color: '#8b5cf6' }],
+      physicalBlocks: [
+        {
+          id: 'mt2-main',
+          title: 'Materiales Mecanizado 2',
+          subtitle: '2 columnas de 10 · MAT. MEC 013-032',
+          zoneName: 'MATERIALES',
+          fullWidth: true,
+          // Columna izquierda 013-022 y derecha 023-032, de arriba abajo.
+          rows: [
+            ['MAT. MEC 013', 'MAT. MEC 023'],
+            ['MAT. MEC 014', 'MAT. MEC 024'],
+            ['MAT. MEC 015', 'MAT. MEC 025'],
+            ['MAT. MEC 016', 'MAT. MEC 026'],
+            ['MAT. MEC 017', 'MAT. MEC 027'],
+            ['MAT. MEC 018', 'MAT. MEC 028'],
+            ['MAT. MEC 019', 'MAT. MEC 029'],
+            ['MAT. MEC 020', 'MAT. MEC 030'],
+            ['MAT. MEC 021', 'MAT. MEC 031'],
+            ['MAT. MEC 022', 'MAT. MEC 032'],
+          ],
+        },
+      ],
+    },
+  },
 ];
+
+/**
+ * Estanterías de materiales de Mecanizado: no van en el selector del kiosko, se
+ * abren desde el botón MATERIALES (y solo si el dispositivo las tiene permitidas).
+ */
+export const MATERIAL_SHELF_CODES: readonly string[] = ['MT1', 'MT2'];
+
+export const isMaterialShelf = (code: string): boolean => MATERIAL_SHELF_CODES.includes(code);
+
+/** Estantería combinada de Prensas y Mecanizado (PRE, MEC y PME son la misma). */
+const MECANIZADO_SHELF_CODES = ['PRE', 'MEC', 'PME'];
+
+/** ¿Alguna de estas estanterías (asignada o permitida del dispositivo) es la de Mecanizado? */
+export const hasMecanizadoAccess = (codes: Array<string | null | undefined>): boolean =>
+  codes.some((c) => !!c && MECANIZADO_SHELF_CODES.includes(c.toUpperCase()));
 
 export const CART_DEFINITIONS: Shelf[] = [
   {

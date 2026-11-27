@@ -8,6 +8,8 @@ import {
   isReprocesosLocation,
   getShelfDefinition,
   generatePositions,
+  isMaterialShelf,
+  hasMecanizadoAccess,
   ALL_SHELVES,
   SHELF_DEFINITIONS,
 } from './shelves';
@@ -244,6 +246,47 @@ describe('generatePositions', () => {
     const positions = generatePositions(pin);
     expect(positions).toContain('SUELO');
     expect(positions).toHaveLength(pin.locationCount);
+  });
+});
+
+// ── Materiales de Mecanizado (MT1) ────────────────────────────────────────────
+
+describe('MT1 (materiales Mecanizado)', () => {
+  it('tiene las 12 ubicaciones MAT. MEC 001-012 sin repetir', () => {
+    const mt1 = getShelfDefinition('MT1')!;
+    const positions = generatePositions(mt1);
+    expect(positions).toHaveLength(12);
+    expect(new Set(positions).size).toBe(12);
+    expect(positions).toContain('MAT. MEC 001');
+    expect(positions).toContain('MAT. MEC 012');
+    expect(mt1.locationCount).toBe(12);
+    expect(mt1.section).toBe('PRENSAS_MECANIZADO');
+  });
+
+  it('MT2 tiene las 20 ubicaciones MAT. MEC 013-032 sin repetir ni solaparse con MT1', () => {
+    const mt1 = generatePositions(getShelfDefinition('MT1')!);
+    const mt2Def = getShelfDefinition('MT2')!;
+    const mt2 = generatePositions(mt2Def);
+    expect(mt2).toHaveLength(20);
+    expect(new Set(mt2).size).toBe(20);
+    expect(mt2[0]).toBe('MAT. MEC 013');
+    expect(mt2).toContain('MAT. MEC 032');
+    expect(mt2Def.locationCount).toBe(20);
+    expect(mt2.some((p) => mt1.includes(p))).toBe(false);
+  });
+
+  it('hasMecanizadoAccess: PRE, MEC o PME (asignada o permitida) dan acceso; el resto no', () => {
+    expect(hasMecanizadoAccess(['PRE'])).toBe(true);
+    expect(hasMecanizadoAccess(['PLE', 'mec'])).toBe(true);
+    expect(hasMecanizadoAccess([null, undefined, 'PME'])).toBe(true);
+    expect(hasMecanizadoAccess(['PLE', 'CP1', 'SOL'])).toBe(false);
+    expect(hasMecanizadoAccess([])).toBe(false);
+  });
+
+  it('se reconoce como estantería de materiales y las demás no', () => {
+    expect(isMaterialShelf('MT1')).toBe(true);
+    expect(isMaterialShelf('MT2')).toBe(true);
+    expect(isMaterialShelf('PRE')).toBe(false);
   });
 });
 
