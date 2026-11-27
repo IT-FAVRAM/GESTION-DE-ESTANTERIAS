@@ -94,6 +94,8 @@ interface OperativeShelfAreaProps {
   hideKpiStrip?: boolean;
   /** Kiosko: buscador estrecho (no ocupa todo el ancho). */
   compactSearch?: boolean;
+  /** Kiosko: ocupado en rojo y vacío en verde, sin códigos. */
+  colorOnly?: boolean;
 }
 
 const padPos = (p: string) => parseInt(p, 10);
@@ -106,7 +108,7 @@ const positionNumber = (posStr: string): string => {
   return Number.isNaN(n) ? raw : String(n);
 };
 
-const OperativeShelfArea: React.FC<OperativeShelfAreaProps> = ({ engine, config, setShelfCode, fullscreenGrid = true, forceSingleBlock = false, userSection = null, accessibleShelves = null, enableShelfSidebar = false, searchPortalTarget = null, fitHeight = false, hideKpiStrip = false, compactSearch = false }) => {
+const OperativeShelfArea: React.FC<OperativeShelfAreaProps> = ({ engine, config, setShelfCode, fullscreenGrid = true, forceSingleBlock = false, userSection = null, accessibleShelves = null, enableShelfSidebar = false, searchPortalTarget = null, fitHeight = false, hideKpiStrip = false, compactSearch = false, colorOnly = false }) => {
   const {
     operarioId, displayName,
     action, scanData, selectedPositions, scannerActive, processing, feedback, dismissFeedback,
@@ -672,6 +674,7 @@ const OperativeShelfArea: React.FC<OperativeShelfAreaProps> = ({ engine, config,
             fullscreenMode={fullscreenGrid}
             forceSingleBlock={forceSingleBlock}
             fitHeight={fitHeight}
+            colorOnly={colorOnly}
           />
         )}
       </div>

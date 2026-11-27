@@ -22,35 +22,21 @@ import {
 // Naranja industrial: PINTURA, ROB_SOLDADURA, ROB_PLE (est2), COM (grande)
 // Burdeos: REPROCESOS (la estantería roja oscura de Calidad)
 
+// Estructura en blanco hueso y gris (pedido de Dani). Todas las paletas comparten
+// el mismo aspecto; las claves se mantienen para no tocar el resto del código.
+const BONE_STRUCTURE = {
+  post: 'linear-gradient(90deg, #A8A294 0%, #F4F1EA 38%, #E6E2D8 62%, #A8A294 100%)',
+  beam: 'linear-gradient(180deg, #EFEBE2 0%, #C9C5BB 100%)',
+  base: 'linear-gradient(180deg, #C9C5BB 0%, #8E8A82 100%)',
+  shelfSurface: 'linear-gradient(180deg, #4B5563 0%, #374151 100%)',
+  postReflect: 'rgba(244, 241, 234, 0.35)',
+};
+
 const PALETTES = {
-  blue: {
-    post: 'linear-gradient(90deg, #0D2E57 0%, #2B72C5 38%, #1E5FA8 62%, #0D2E57 100%)',
-    beam: 'linear-gradient(180deg, #1A5096 0%, #0E2D5A 100%)',
-    base: 'linear-gradient(180deg, #0E2D5A 0%, #07192F 100%)',
-    shelfSurface: 'linear-gradient(180deg, #4B5563 0%, #374151 100%)',
-    postReflect: 'rgba(43, 114, 197, 0.25)',
-  },
-  orange: {
-    post: 'linear-gradient(90deg, #6B2D0E 0%, #D4622A 38%, #C05621 62%, #6B2D0E 100%)',
-    beam: 'linear-gradient(180deg, #B54F1E 0%, #7A3515 100%)',
-    base: 'linear-gradient(180deg, #7A3515 0%, #4A1F0A 100%)',
-    shelfSurface: 'linear-gradient(180deg, #4B5563 0%, #374151 100%)',
-    postReflect: 'rgba(212, 98, 42, 0.25)',
-  },
-  sky: {
-    post: 'linear-gradient(90deg, #082f49 0%, #0ea5e9 38%, #0284c7 62%, #082f49 100%)',
-    beam: 'linear-gradient(180deg, #0369a1 0%, #082f49 100%)',
-    base: 'linear-gradient(180deg, #082f49 0%, #03111f 100%)',
-    shelfSurface: 'linear-gradient(180deg, #4B5563 0%, #374151 100%)',
-    postReflect: 'rgba(14, 165, 233, 0.25)',
-  },
-  purple: {
-    post: 'linear-gradient(90deg, #2e1065 0%, #7c3aed 38%, #6d28d9 62%, #2e1065 100%)',
-    beam: 'linear-gradient(180deg, #5b21b6 0%, #3b0764 100%)',
-    base: 'linear-gradient(180deg, #3b0764 0%, #1a032e 100%)',
-    shelfSurface: 'linear-gradient(180deg, #4B5563 0%, #374151 100%)',
-    postReflect: 'rgba(139, 92, 246, 0.25)',
-  },
+  blue: BONE_STRUCTURE,
+  orange: BONE_STRUCTURE,
+  sky: BONE_STRUCTURE,
+  purple: BONE_STRUCTURE,
 } as const;
 
 type PaletteKey = keyof typeof PALETTES;
@@ -95,6 +81,8 @@ interface RackSlotProps {
   highlightedItemKey?: string | null;
   /** Hueco compacto (kiosko tablet): artículo y OF en una línea si caben, márgenes mínimos. */
   dense?: boolean;
+  /** Vista de color: ocupado en rojo y vacío en verde, sin códigos (salvo búsqueda o selección). */
+  colorOnly?: boolean;
 }
 
 const RackSlot: React.FC<RackSlotProps> = ({
@@ -102,7 +90,7 @@ const RackSlot: React.FC<RackSlotProps> = ({
   isUrgent, isTechReview, isAluminio, isSelected, isHighlighted, isDragOver,
   showReprocessCosts, onPress, createEmpty, minHeight, shelfSurface,
   onCellDragStart, onCellDragEnter, onCellDragLeave, onCellDrop, highlightedItemKey,
-  dense = false,
+  dense = false, colorOnly = false,
 }) => {
   const items = location?.items ?? [];
   const photos = location?.photos ?? [];
@@ -236,6 +224,19 @@ const RackSlot: React.FC<RackSlotProps> = ({
     emptyColor = 'rgba(120,113,108,0.85)';
   }
 
+  // Vista de color (kiosko): ocupado en rojo y vacío en verde, sin códigos.
+  // Urgentes, técnica, aluminio, reprocesos y suelo conservan su aspecto y sus códigos;
+  // búsqueda y selección muestran siempre su contenido.
+  const hideCodes = colorOnly && !isSelected && !isHighlighted
+    && !isUrgent && !isTechReview && !isAluminio && !isReproces && !isFloor;
+  if (hideCodes) {
+    wrapBg = isEmpty ? '#bbf7d0' : '#fecaca';
+    wrapBorder = isEmpty ? '#16a34a' : '#dc2626';
+    wrapShadow = 'inset 0 1px 3px rgba(0,0,0,0.06)';
+    posColor = isEmpty ? '#14532d' : '#7f1d1d';
+    emptyColor = posColor;
+  }
+
   return (
     <div
       className="rack-slot"
@@ -293,6 +294,12 @@ const RackSlot: React.FC<RackSlotProps> = ({
           )}
           <span className="rack-meta" style={{ fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.12em', color: emptyColor }}>
             vacío
+          </span>
+        </div>
+      ) : hideCodes ? (
+        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <span className="rack-meta" style={{ fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.12em', color: posColor }}>
+            ocupado
           </span>
         </div>
       ) : (
@@ -378,6 +385,8 @@ export interface ShelfRackViewProps {
    * caben) y estructura fina (marcos finos, sin patas).
    */
   dense?: boolean;
+  /** Vista de color (kiosko): ocupado en rojo, vacío en verde, sin códigos. */
+  colorOnly?: boolean;
   /**
    * Con `dense`: el rack crece hasta llenar el alto del contenedor (las filas se
    * reparten el espacio). Si el contenido no cabe, las filas no se encogen: el
@@ -403,6 +412,7 @@ const ShelfRackView: React.FC<ShelfRackViewProps> = ({
   showReprocessCosts,
   compact = false,
   dense = false,
+  colorOnly = false,
   fill = false,
   createEmptyLocation,
   onCellDragStart,
@@ -536,6 +546,7 @@ const ShelfRackView: React.FC<ShelfRackViewProps> = ({
                     createEmpty={createEmptyLocation}
                     minHeight={slotMinH - (dense ? 4 : 12)}
                     dense={dense}
+                    colorOnly={colorOnly}
                     shelfSurface={palette.shelfSurface}
                     onCellDragStart={onCellDragStart}
                     onCellDragEnter={onCellDragEnter}
@@ -613,6 +624,7 @@ const ShelfRackView: React.FC<ShelfRackViewProps> = ({
             createEmpty={createEmptyLocation}
             minHeight={dense ? 44 : compact ? 48 : 66}
             dense={dense}
+            colorOnly={colorOnly}
             shelfSurface={palette.shelfSurface}
             onCellDragStart={onCellDragStart}
             onCellDragEnter={onCellDragEnter}

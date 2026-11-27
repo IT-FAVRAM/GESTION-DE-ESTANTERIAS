@@ -267,6 +267,7 @@ const KioskView: React.FC = () => {
               searchPortalTarget={searchHost}
               hideKpiStrip
               compactSearch
+              colorOnly
               userSection={null}
               setShelfCode={setShelfFromArea}
               accessibleShelves={effectiveShelves}
@@ -340,6 +341,7 @@ const KioskView: React.FC = () => {
             forceSingleBlock
             hideKpiStrip
             compactSearch
+            colorOnly
             userSection={null}
             setShelfCode={setShelfFromArea}
             accessibleShelves={effectiveShelves}
