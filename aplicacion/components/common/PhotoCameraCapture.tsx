@@ -1,7 +1,7 @@
 /**
  * PhotoCameraCapture — Cámara en vivo para hacer una foto en el momento
  * (en vez de depender del selector de archivos del sistema, que en kioskos/
- * escritorio no abre la cámara). Flujo calcado de PieceCounterCamera pero
+ * escritorio no abre la cámara). Flujo propio, pero
  * sin OCR/conteo: vivo → captura → revisar → usar/repetir.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';

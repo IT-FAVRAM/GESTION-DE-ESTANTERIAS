@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { collection, doc, onSnapshot } from 'firebase/firestore';
+import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 import { adminApi } from '../../lib/api/adminApi';
 import {
@@ -9,19 +9,14 @@ import {
   SHELF_DEFINITIONS,
   ALL_SHELVES,
   type AppConfig,
-  type DeviceDoc,
-  type UserDoc,
   type UserRole,
 } from '../../lib/firestoreSchema';
 import { useAnalytics } from '../../hooks/useAnalytics';
 import InventoryReport from './InventoryReport';
-import AdminUsersAndDevicesTab from './AdminUsersAndDevicesTab';
 import AdminSpecialLocationsTab from './AdminSpecialLocationsTab';
 import AdminChiefsTab from './AdminChiefsTab';
 import AdminMessagesTab from './AdminMessagesTab';
-import ConnectionMonitorTab from './ConnectionMonitorTab';
-import WifiQualityTab from './WifiQualityTab';
-import { ALL_TABS, type AdminTab, type CurrentDeviceDraft } from './adminShared';
+import { ALL_TABS, type AdminTab } from './adminShared';
 
 export type { AdminTab } from './adminShared';
 
@@ -29,11 +24,10 @@ interface SuperAdminPanelProps {
   onClose: () => void;
   role: UserRole;
   initialTab?: AdminTab;
-  currentDeviceId?: string;
   isolatedTab?: boolean;
 }
 
-const SuperAdminPanel: React.FC<SuperAdminPanelProps> = ({ onClose, role, initialTab = 'reports', currentDeviceId, isolatedTab = false }) => {
+const SuperAdminPanel: React.FC<SuperAdminPanelProps> = ({ onClose, role, initialTab = 'reports', isolatedTab = false }) => {
   const analytics = useAnalytics();
   const tabs = useMemo(
     () => ALL_TABS.filter((tab) => role === 'SUPERADMIN' || !tab.superadminOnly),
@@ -43,21 +37,12 @@ const SuperAdminPanel: React.FC<SuperAdminPanelProps> = ({ onClose, role, initia
 
   const [activeTab, setActiveTab] = useState<AdminTab>(initialAvailableTab);
   const [config, setConfig] = useState<AppConfig>(DEFAULT_APP_CONFIG);
-  const [users, setUsers] = useState<Array<UserDoc & { uid: string }>>([]);
-  const [devices, setDevices] = useState<Array<DeviceDoc & { id: string }>>([]);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [urgentDraft, setUrgentDraft] = useState('');
   const [techDraft, setTechDraft] = useState('');
   const [qualityDraft, setQualityDraft] = useState('');
   const [chiefDrafts, setChiefDrafts] = useState<Record<string, string>>({});
-  const [currentDeviceDraft, setCurrentDeviceDraft] = useState<CurrentDeviceDraft>({
-    name: 'Navegador actual',
-    type: 'KIOSK',
-    shelf: 'MEC',
-    kioskId: '',
-    active: true,
-  });
   const activeTabMeta = tabs.find((tab) => tab.key === activeTab);
 
   useEffect(() => {
@@ -81,51 +66,6 @@ const SuperAdminPanel: React.FC<SuperAdminPanelProps> = ({ onClose, role, initia
 
     return () => unsubscribe();
   }, []);
-
-  useEffect(() => {
-    if (role !== 'SUPERADMIN') {
-      return undefined;
-    }
-
-    const unsubscribe = onSnapshot(collection(db, COLLECTIONS.USERS), (snapshot) => {
-      const nextUsers = snapshot.docs.map((doc) => ({ uid: doc.id, ...(doc.data() as UserDoc) }));
-      setUsers(nextUsers);
-    });
-
-    return () => unsubscribe();
-  }, [role]);
-
-  useEffect(() => {
-    if (!currentDeviceId) {
-      return;
-    }
-
-    const currentDevice = devices.find((device) => device.id === currentDeviceId);
-    if (!currentDevice) {
-      return;
-    }
-
-    setCurrentDeviceDraft({
-      name: currentDevice.name || 'Navegador actual',
-      type: currentDevice.type || 'KIOSK',
-      shelf: currentDevice.assignedShelf || 'MEC',
-      kioskId: currentDevice.kioskId || '',
-      active: currentDevice.active !== false,
-    });
-  }, [currentDeviceId, devices]);
-
-  useEffect(() => {
-    if (role !== 'SUPERADMIN') {
-      return undefined;
-    }
-
-    const unsubscribe = onSnapshot(collection(db, COLLECTIONS.DEVICES), (snapshot) => {
-      const nextDevices = snapshot.docs.map((doc) => ({ id: doc.id, ...(doc.data() as DeviceDoc) }));
-      setDevices(nextDevices);
-    });
-
-    return () => unsubscribe();
-  }, [role]);
 
   const saveConfig = useCallback(async (updates: Partial<AppConfig>) => {
     if (role !== 'SUPERADMIN') {
@@ -212,16 +152,6 @@ const SuperAdminPanel: React.FC<SuperAdminPanelProps> = ({ onClose, role, initia
         <div className="mx-auto max-w-7xl">
           {activeTab === 'reports' && <InventoryReport />}
 
-          {role === 'SUPERADMIN' && activeTab === 'team' && (
-            <AdminUsersAndDevicesTab
-              users={users}
-              devices={devices}
-              currentDeviceId={currentDeviceId}
-              currentDeviceDraft={currentDeviceDraft}
-              onCurrentDeviceDraftChange={setCurrentDeviceDraft}
-            />
-          )}
-
           {role === 'SUPERADMIN' && activeTab === 'shelves' && (
             <div className="space-y-4">
               <div>
@@ -254,10 +184,6 @@ const SuperAdminPanel: React.FC<SuperAdminPanelProps> = ({ onClose, role, initia
           {role === 'SUPERADMIN' && activeTab === 'special' && <AdminSpecialLocationsTab config={config} urgentDraft={urgentDraft} techDraft={techDraft} setUrgentDraft={setUrgentDraft} setTechDraft={setTechDraft} onSaveConfig={saveConfig} />}
 
           {role === 'SUPERADMIN' && activeTab === 'chiefs' && <AdminChiefsTab config={config} chiefDrafts={chiefDrafts} qualityDraft={qualityDraft} setChiefDrafts={setChiefDrafts} setQualityDraft={setQualityDraft} onSaveConfig={saveConfig} />}
-
-          {activeTab === 'connections' && <ConnectionMonitorTab />}
-
-          {activeTab === 'wifi-quality' && <WifiQualityTab />}
 
           {activeTab === 'messages' && <AdminMessagesTab />}
         </div>

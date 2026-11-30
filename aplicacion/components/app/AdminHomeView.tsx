@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useRef, useMemo, lazy, Suspense } from 'react';
-import { AlertTriangle, BarChart3, History, Layers, Radio, Ruler, Users, Warehouse, Wifi } from 'lucide-react';
+import { AlertTriangle, BarChart3, History, Layers, Warehouse } from 'lucide-react';
 import OfflineIndicator from '../common/OfflineIndicator';
 import PushToast from './PushToast';
 import ConfirmationModal from '../common/ConfirmationModal';
@@ -12,7 +12,6 @@ import { SHELF_DEFINITIONS, ALL_SHELVES } from '../../lib/firestoreSchema';
 import type { AdminTab } from '../admin/adminShared';
 
 const ChaperoView = lazy(() => import('../chapero/ChaperoView'));
-const PieceCounterCamera = lazy(() => import('../common/PieceCounterCamera'));
 
 interface AdminHomeViewProps {
   role: 'ADMIN' | 'SUPERADMIN';
@@ -36,7 +35,6 @@ const AdminHomeView: React.FC<AdminHomeViewProps> = ({ role, displayName, notifi
   const [showCarretilleroPicker, setShowCarretilleroPicker] = useState(false);
   const [selectedCarretillero, setSelectedCarretillero] = useState<CarretilleroOption | null>(null);
   const [showChapero, setShowChapero] = useState(false);
-  const [showCounter, setShowCounter] = useState(false);
   const [pendingShelfAction, setPendingShelfAction] = useState<PendingShelfAction | null>(null);
   const [selectedShelfCode, setSelectedShelfCode] = useState<string>('');
   const [processing, setProcessing] = useState(false);
@@ -176,36 +174,6 @@ const AdminHomeView: React.FC<AdminHomeViewProps> = ({ role, displayName, notifi
               </div>
             </button>
 
-            {/* Conexiones */}
-            <button
-              type="button"
-              onClick={() => onOpenPanel('connections')}
-              className="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col items-start gap-2 hover:border-cyan-400/40 active:scale-[0.98] transition-all cursor-pointer text-left touch-manipulation shadow-sm"
-            >
-              <div className="w-10 h-10 rounded-xl bg-slate-100 border-slate-200 text-slate-600 border flex items-center justify-center">
-                <Radio className="w-5 h-5" aria-hidden />
-              </div>
-              <div>
-                <h3 className="font-bold text-slate-900 text-sm">Conexiones</h3>
-                <p className="text-xs text-slate-500 mt-0.5">Monitor wifi de todos los kioskos</p>
-              </div>
-            </button>
-
-            {/* Calidad WiFi */}
-            <button
-              type="button"
-              onClick={() => onOpenPanel('wifi-quality')}
-              className="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col items-start gap-2 hover:border-emerald-400/40 active:scale-[0.98] transition-all cursor-pointer text-left touch-manipulation shadow-sm"
-            >
-              <div className="w-10 h-10 rounded-xl bg-slate-100 border-slate-200 text-slate-600 border flex items-center justify-center">
-                <Wifi className="w-5 h-5" aria-hidden />
-              </div>
-              <div>
-                <h3 className="font-bold text-slate-900 text-sm">Calidad WiFi</h3>
-                <p className="text-xs text-slate-500 mt-0.5">Análisis real de ancho de banda y latencia</p>
-              </div>
-            </button>
-
             {/* Chapero */}
             <button
               type="button"
@@ -220,23 +188,6 @@ const AdminHomeView: React.FC<AdminHomeViewProps> = ({ role, displayName, notifi
                 <p className="text-xs text-slate-500 mt-0.5">Gestión de chapas por material y espesor</p>
               </div>
             </button>
-
-            {/* Contar piezas — solo SUPERADMIN */}
-            {role === 'SUPERADMIN' && (
-              <button
-                type="button"
-                onClick={() => setShowCounter(true)}
-                className="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col items-start gap-2 hover:border-cyan-500/40 active:scale-[0.98] transition-all cursor-pointer text-left touch-manipulation shadow-sm"
-              >
-                <div className="w-10 h-10 rounded-xl bg-slate-100 border-slate-200 text-slate-600 border flex items-center justify-center">
-                  <Ruler className="w-5 h-5" aria-hidden />
-                </div>
-                <div>
-                  <h3 className="font-bold text-slate-900 text-sm">Contar piezas</h3>
-                  <p className="text-xs text-slate-500 mt-0.5">Conteo por foto con IA</p>
-                </div>
-              </button>
-            )}
 
             {/* Informes */}
             <button
@@ -254,34 +205,19 @@ const AdminHomeView: React.FC<AdminHomeViewProps> = ({ role, displayName, notifi
             </button>
 
             {role === 'SUPERADMIN' && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => onOpenPanel('team')}
-                  className="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col items-start gap-2 hover:border-cyan-500/30 active:scale-[0.98] transition-all cursor-pointer text-left touch-manipulation shadow-sm"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-slate-100 border-slate-200 text-slate-600 border flex items-center justify-center">
-                    <Users className="w-5 h-5" aria-hidden />
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-slate-900 text-sm">Usuarios y Dispositivos</h3>
-                    <p className="text-xs text-slate-500 mt-0.5">Roles, permisos y kioskos</p>
-                  </div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onOpenPanel('special')}
-                  className="bg-white rounded-2xl border border-amber-200 p-5 flex flex-col items-start gap-2 hover:border-amber-400 active:scale-[0.98] transition-all cursor-pointer text-left touch-manipulation shadow-sm"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-amber-50 border-amber-200 text-amber-600 border flex items-center justify-center">
-                    <AlertTriangle className="w-5 h-5" aria-hidden />
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-slate-900 text-sm">Ubicaciones Especiales</h3>
-                    <p className="text-xs text-slate-500 mt-0.5">Urgentes y revisión técnica</p>
-                  </div>
-                </button>
-              </>
+              <button
+                type="button"
+                onClick={() => onOpenPanel('special')}
+                className="bg-white rounded-2xl border border-amber-200 p-5 flex flex-col items-start gap-2 hover:border-amber-400 active:scale-[0.98] transition-all cursor-pointer text-left touch-manipulation shadow-sm"
+              >
+                <div className="w-10 h-10 rounded-xl bg-amber-50 border-amber-200 text-amber-600 border flex items-center justify-center">
+                  <AlertTriangle className="w-5 h-5" aria-hidden />
+                </div>
+                <div>
+                  <h3 className="font-bold text-slate-900 text-sm">Ubicaciones Especiales</h3>
+                  <p className="text-xs text-slate-500 mt-0.5">Urgentes y revisión técnica</p>
+                </div>
+              </button>
             )}
           </div>
         </main>
@@ -363,12 +299,6 @@ const AdminHomeView: React.FC<AdminHomeViewProps> = ({ role, displayName, notifi
             <ChaperoView onClose={() => setShowChapero(false)} />
           </Suspense>
         </div>
-      )}
-
-      {showCounter && role === 'SUPERADMIN' && (
-        <Suspense fallback={<div className="fixed inset-0 z-50 flex items-center justify-center bg-sky-50 text-slate-600">Cargando contador…</div>}>
-          <PieceCounterCamera onClose={() => setShowCounter(false)} />
-        </Suspense>
       )}
     </>
   );

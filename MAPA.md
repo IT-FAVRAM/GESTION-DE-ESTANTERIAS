@@ -68,7 +68,6 @@ exportadas en `src/index.ts`.
 | Administración de usuarios y dispositivos | `src/admin.ts` (`adminOperate`, `setupUser`, `deviceHeartbeat`…) |
 | Informes (tiempos de entrega, push) | `src/reports.ts` |
 | OCR de imágenes | `src/ocr.ts` (`ocrImage`) |
-| Conteo de piezas | `src/pieceCounter.ts` |
 | Chapero | `src/chapero.ts` |
 | Carros | `src/carts.ts` |
 | Pedidos de entrada y suministros | `src/inboundOrders.ts`, `src/supplies.ts` |

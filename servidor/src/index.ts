@@ -74,10 +74,6 @@ export {
 } from './ocr';
 
 export {
-  countPieces,
-} from './pieceCounter';
-
-export {
   chaperoOperate,
 } from './chapero';
 

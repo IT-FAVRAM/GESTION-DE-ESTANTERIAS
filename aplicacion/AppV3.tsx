@@ -235,7 +235,7 @@ const AppV3: React.FC = () => {
         ) : showTimeline ? (
           <ArticleTimeline onBack={() => setShowTimeline(false)} />
         ) : showAdminPanel ? (
-          <SuperAdminPanel onClose={() => setShowAdminPanel(false)} role={role} initialTab={adminPanelTab} currentDeviceId={deviceId} isolatedTab />
+          <SuperAdminPanel onClose={() => setShowAdminPanel(false)} role={role} initialTab={adminPanelTab} isolatedTab />
         ) : (
           <AdminHomeView chatButton={chatFab} role={role} displayName={displayName} notification={pushNotif} onCloseNotification={() => setPushNotif(null)} onOpenPanel={openAdminPanel} onOpenShelfBrowser={() => setShowShelfBrowser(true)} onOpenTimeline={() => setShowTimeline(true)} onOpenOperativeMode={() => setShowOperativeMode(true)} onLogout={logout} />
         )}

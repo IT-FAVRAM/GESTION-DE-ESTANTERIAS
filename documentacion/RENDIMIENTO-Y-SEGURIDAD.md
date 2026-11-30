@@ -35,7 +35,7 @@ Todo lo que cambiaría algo para los usuarios está en la sección 5 como propue
 | `aplicacion/vite.config.ts` | En producción se quitan `console.log` y `console.debug` (sacaban la sesión y los QR leídos por consola). |
 | `aplicacion/lib/firebase/index.ts`, `components/app/SetUrgencyModal.tsx` | La app llama a las funciones en `europe-west1`. |
 | `servidor/src/regions.ts` (nuevo) y las 29 funciones `onCall` | Se despliegan en `us-central1` y `europe-west1` a la vez. Los 8 disparadores de Firestore, las 2 tareas programadas y las 2 funciones HTTP no se tocan (en dos regiones se ejecutarían dos veces). |
-| `servidor/src/ocr.ts`, `servidor/src/pieceCounter.ts` | Los SDK de Vision y Anthropic se cargan solo al usarlos. `maxInstances: 5` por región (10 en total) como tope de coste. |
+| `servidor/src/ocr.ts` | El SDK de Vision se cargan solo al usarlos. `maxInstances: 5` por región (10 en total) como tope de coste. |
 | `.gitignore` | Ignora `**/.env`, `**/.env.local`, `**/.env.*.local`. |
 
 Comprobado en local: `npm run typecheck` limpio, 115/115 tests, `npm run build` de la app y `tsc` del servidor sin errores.
