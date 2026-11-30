@@ -3,6 +3,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { useKiosk } from '../../hooks/useKiosk';
 import { useDeviceConfig } from '../../hooks/useDeviceConfig';
 import ShelfSelector from './ShelfSelector';
+import MaterialSelect from './MaterialSelect';
 import KioskEmptyState from './KioskEmptyState';
 import KioskHeader from './KioskHeader';
 import KioskHelpModal from './KioskHelpModal';
@@ -184,7 +185,7 @@ const KioskView: React.FC = () => {
           onLogout={logout}
           onBack={cerrarMateriales}
           onHelp={() => setShowHelp(true)}
-          selector={<ShelfSelector shelves={codigosMateriales} currentShelf={activeCode} onSelectShelf={cambiarMaterial} />}
+          selector={<MaterialSelect shelves={codigosMateriales} currentShelf={activeCode} onSelectShelf={cambiarMaterial} />}
           searchSlotRef={setSearchHost}
         />
         {/* Selector y buscador arriba; la estantería ocupa todo el alto y no se pliega. */}
