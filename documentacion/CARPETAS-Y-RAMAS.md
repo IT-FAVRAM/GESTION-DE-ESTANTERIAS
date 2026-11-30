@@ -6,7 +6,7 @@ Actualizado el 27/11/2026. Hay **una sola versión**: la de producción.
 
 | Carpeta | Rama | Qué es |
 |---|---|---|
-| `C:\WMS` | `main` | App en producción (Firebase Hosting, `gestion-de-estanterias.web.app`). Aquí vive el historial git. |
+| `C:\WMS` | `main` | App en producción (Firebase Hosting y funciones, `gestion-de-estanterias.web.app`). Desde el 27/11/2026 `main` es exactamente lo desplegado (commit `bd4fc55`). Aquí vive el historial git. |
 
 GitHub (`IT-FAVRAM/GESTION-DE-ESTANTERIAS`) solo tiene `main`, y va por detrás de la local.
 
@@ -16,7 +16,7 @@ Se eliminaron las demás versiones para quedarse solo con producción:
 
 | Borrado | Qué era | Copia de seguridad |
 |---|---|---|
-| `C:\WMS-rendimiento` (`mejora/rendimiento-seguridad`) | Próxima versión: API en Europa, caché, claves de kiosko. Nunca publicada. | `archivo-ramas\rendimiento-seguridad.bundle` |
+| `C:\WMS-rendimiento` (`mejora/rendimiento-seguridad`) | API en Europa, caché y claves de kiosko. **Estaba desplegada desde el 17/11**; el 27/11 se fusionó en `main` (commit `bd4fc55`), así que esa copia ya no hace falta. | `archivo-ramas\rendimiento-seguridad.bundle` (redundante) |
 | `C:\WMS-replica-local` (`replica-local-net`) | Réplica local en .NET con SQL Server y Directorio Activo. | `archivo-ramas\replica-local-net.bundle` |
 | `archivo/replica-local-node`, `antiguo/consolidate-location-validation` | Intentos antiguos. El segundo tenía contraseñas antiguas en su historial. | Ninguna |
 

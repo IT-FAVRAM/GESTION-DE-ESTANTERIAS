@@ -1,0 +1,786 @@
+{
+ "secciones": [
+  {
+   "codigo": "PRENSAS_MECANIZADO",
+   "nombre": "Prensas-Mecanizado"
+  },
+  {
+   "codigo": "PLEGADORA",
+   "nombre": "Plegadora"
+  },
+  {
+   "codigo": "SOLDADURA",
+   "nombre": "Soldadura"
+  },
+  {
+   "codigo": "REPASADO",
+   "nombre": "Repasado"
+  },
+  {
+   "codigo": "PINTURA",
+   "nombre": "Pintura"
+  },
+  {
+   "codigo": "SXP",
+   "nombre": "Soldadura Puntos"
+  },
+  {
+   "codigo": "OTROS",
+   "nombre": "Otros"
+  },
+  {
+   "codigo": "AUTOPLEGADORA",
+   "nombre": "Autoplegadora"
+  },
+  {
+   "codigo": "CALIDAD",
+   "nombre": "Calidad"
+  },
+  {
+   "codigo": "ZINCADO",
+   "nombre": "Zincado"
+  }
+ ],
+ "estanterias": [
+  {
+   "codigo": "PRE",
+   "nombre": "Prensas - Mecanizado",
+   "seccion": "PRENSAS_MECANIZADO",
+   "tipo": "ESTANTERIA",
+   "bloques": [
+    {
+     "titulo": "URG MEC-PRE",
+     "huecos": [
+      { "codigo": "URG MEC-PRE 001", "fila": 1, "columna": 1, "esUrgente": true },
+      { "codigo": "URG MEC-PRE 002", "fila": 2, "columna": 1, "esUrgente": true },
+      { "codigo": "URG MEC-PRE 003", "fila": 3, "columna": 1, "esUrgente": true },
+      { "codigo": "URG MEC-PRE 004", "fila": 4, "columna": 1, "esUrgente": true }
+     ]
+    },
+    {
+     "titulo": "Prensas",
+     "huecos": [
+      { "codigo": "001", "fila": 1, "columna": 1 },
+      { "codigo": "002", "fila": 1, "columna": 2 },
+      { "codigo": "003", "fila": 1, "columna": 3 },
+      { "codigo": "004", "fila": 2, "columna": 1 },
+      { "codigo": "005", "fila": 2, "columna": 2 },
+      { "codigo": "006", "fila": 2, "columna": 3 },
+      { "codigo": "007", "fila": 3, "columna": 1 },
+      { "codigo": "008", "fila": 3, "columna": 2 },
+      { "codigo": "009", "fila": 3, "columna": 3 }
+     ]
+    },
+    {
+     "titulo": "Mecanizado",
+     "huecos": [
+      { "codigo": "014", "fila": 1, "columna": 1 },
+      { "codigo": "015", "fila": 1, "columna": 2 },
+      { "codigo": "016", "fila": 1, "columna": 3 },
+      { "codigo": "035", "fila": 1, "columna": 7 },
+      { "codigo": "036", "fila": 1, "columna": 8 },
+      { "codigo": "037", "fila": 1, "columna": 9 },
+      { "codigo": "017", "fila": 2, "columna": 1 },
+      { "codigo": "018", "fila": 2, "columna": 2 },
+      { "codigo": "019", "fila": 2, "columna": 3 },
+      { "codigo": "026", "fila": 2, "columna": 4 },
+      { "codigo": "027", "fila": 2, "columna": 5 },
+      { "codigo": "028", "fila": 2, "columna": 6 },
+      { "codigo": "038", "fila": 2, "columna": 7 },
+      { "codigo": "039", "fila": 2, "columna": 8 },
+      { "codigo": "040", "fila": 2, "columna": 9 },
+      { "codigo": "020", "fila": 3, "columna": 1 },
+      { "codigo": "021", "fila": 3, "columna": 2 },
+      { "codigo": "022", "fila": 3, "columna": 3 },
+      { "codigo": "029", "fila": 3, "columna": 4 },
+      { "codigo": "030", "fila": 3, "columna": 5 },
+      { "codigo": "031", "fila": 3, "columna": 6 },
+      { "codigo": "041", "fila": 3, "columna": 7 },
+      { "codigo": "042", "fila": 3, "columna": 8 },
+      { "codigo": "043", "fila": 3, "columna": 9 },
+      { "codigo": "023", "fila": 4, "columna": 1 },
+      { "codigo": "024", "fila": 4, "columna": 2 },
+      { "codigo": "025", "fila": 4, "columna": 3 },
+      { "codigo": "032", "fila": 4, "columna": 4 },
+      { "codigo": "033", "fila": 4, "columna": 5 },
+      { "codigo": "034", "fila": 4, "columna": 6 },
+      { "codigo": "044", "fila": 4, "columna": 7 },
+      { "codigo": "045", "fila": 4, "columna": 8 },
+      { "codigo": "046", "fila": 4, "columna": 9 }
+     ]
+    }
+   ]
+  },
+  {
+   "codigo": "PLE",
+   "nombre": "Plegado",
+   "seccion": "PLEGADORA",
+   "tipo": "ESTANTERIA",
+   "bloques": [
+    {
+     "titulo": "Punzonadora Izquierda",
+     "huecos": [
+      { "codigo": "064", "fila": 1, "columna": 1 },
+      { "codigo": "065", "fila": 1, "columna": 2 },
+      { "codigo": "066", "fila": 1, "columna": 3 },
+      { "codigo": "067", "fila": 1, "columna": 4 },
+      { "codigo": "060", "fila": 2, "columna": 1 },
+      { "codigo": "061", "fila": 2, "columna": 2 },
+      { "codigo": "062", "fila": 2, "columna": 3 },
+      { "codigo": "063", "fila": 2, "columna": 4 },
+      { "codigo": "056", "fila": 3, "columna": 1 },
+      { "codigo": "057", "fila": 3, "columna": 2 },
+      { "codigo": "058", "fila": 3, "columna": 3 },
+      { "codigo": "059", "fila": 3, "columna": 4 },
+      { "codigo": "052", "fila": 4, "columna": 1 },
+      { "codigo": "053", "fila": 4, "columna": 2 },
+      { "codigo": "054", "fila": 4, "columna": 3 },
+      { "codigo": "055", "fila": 4, "columna": 4 }
+     ]
+    },
+    {
+     "titulo": "Punzonadora Derecha",
+     "huecos": [
+      { "codigo": "049", "fila": 1, "columna": 1 },
+      { "codigo": "050", "fila": 1, "columna": 2 },
+      { "codigo": "051", "fila": 1, "columna": 3 },
+      { "codigo": "046", "fila": 2, "columna": 1 },
+      { "codigo": "047", "fila": 2, "columna": 2 },
+      { "codigo": "048", "fila": 2, "columna": 3 },
+      { "codigo": "043", "fila": 3, "columna": 1 },
+      { "codigo": "044", "fila": 3, "columna": 2 },
+      { "codigo": "045", "fila": 3, "columna": 3 },
+      { "codigo": "040", "fila": 4, "columna": 1 },
+      { "codigo": "041", "fila": 4, "columna": 2 },
+      { "codigo": "042", "fila": 4, "columna": 3 },
+      { "codigo": "037", "fila": 5, "columna": 1 },
+      { "codigo": "038", "fila": 5, "columna": 2 },
+      { "codigo": "039", "fila": 5, "columna": 3 },
+      { "codigo": "034", "fila": 6, "columna": 1 },
+      { "codigo": "035", "fila": 6, "columna": 2 },
+      { "codigo": "036", "fila": 6, "columna": 3 },
+      { "codigo": "031", "fila": 7, "columna": 1 },
+      { "codigo": "032", "fila": 7, "columna": 2 },
+      { "codigo": "033", "fila": 7, "columna": 3 }
+     ]
+    },
+    {
+     "titulo": "Estantería 1",
+     "huecos": [
+      { "codigo": "015", "fila": 1, "columna": 1 },
+      { "codigo": "016", "fila": 1, "columna": 2 },
+      { "codigo": "013", "fila": 2, "columna": 1 },
+      { "codigo": "014", "fila": 2, "columna": 2 },
+      { "codigo": "029", "fila": 2, "columna": 3 },
+      { "codigo": "030", "fila": 2, "columna": 4 },
+      { "codigo": "011", "fila": 3, "columna": 1 },
+      { "codigo": "012", "fila": 3, "columna": 2 },
+      { "codigo": "027", "fila": 3, "columna": 3 },
+      { "codigo": "028", "fila": 3, "columna": 4 },
+      { "codigo": "009", "fila": 4, "columna": 1 },
+      { "codigo": "010", "fila": 4, "columna": 2 },
+      { "codigo": "025", "fila": 4, "columna": 3 },
+      { "codigo": "026", "fila": 4, "columna": 4 },
+      { "codigo": "007", "fila": 5, "columna": 1 },
+      { "codigo": "008", "fila": 5, "columna": 2 },
+      { "codigo": "023", "fila": 5, "columna": 3 },
+      { "codigo": "024", "fila": 5, "columna": 4 },
+      { "codigo": "005", "fila": 6, "columna": 1, "esUrgente": true },
+      { "codigo": "006", "fila": 6, "columna": 2, "esUrgente": true },
+      { "codigo": "021", "fila": 6, "columna": 3 },
+      { "codigo": "022", "fila": 6, "columna": 4 },
+      { "codigo": "003", "fila": 7, "columna": 1, "esUrgente": true },
+      { "codigo": "004", "fila": 7, "columna": 2, "esUrgente": true },
+      { "codigo": "019", "fila": 7, "columna": 3 },
+      { "codigo": "020", "fila": 7, "columna": 4 },
+      { "codigo": "001", "fila": 8, "columna": 1, "esUrgente": true },
+      { "codigo": "002", "fila": 8, "columna": 2, "esUrgente": true },
+      { "codigo": "017", "fila": 8, "columna": 3 },
+      { "codigo": "018", "fila": 8, "columna": 4 }
+     ]
+    }
+   ]
+  },
+  {
+   "codigo": "SOL",
+   "nombre": "Soldadura",
+   "seccion": "SOLDADURA",
+   "tipo": "ESTANTERIA",
+   "bloques": [
+    {
+     "titulo": "Estantería Soldadura",
+     "huecos": [
+      { "codigo": "017", "fila": 1, "columna": 1 },
+      { "codigo": "018", "fila": 1, "columna": 2 },
+      { "codigo": "024", "fila": 1, "columna": 3 },
+      { "codigo": "025", "fila": 1, "columna": 4 },
+      { "codigo": "038", "fila": 1, "columna": 5 },
+      { "codigo": "039", "fila": 1, "columna": 6 },
+      { "codigo": "040", "fila": 1, "columna": 7 },
+      { "codigo": "053", "fila": 1, "columna": 8 },
+      { "codigo": "054", "fila": 1, "columna": 9 },
+      { "codigo": "055", "fila": 1, "columna": 10 },
+      { "codigo": "071", "fila": 1, "columna": 11 },
+      { "codigo": "072", "fila": 1, "columna": 12 },
+      { "codigo": "073", "fila": 1, "columna": 13 },
+      { "codigo": "015", "fila": 2, "columna": 1 },
+      { "codigo": "016", "fila": 2, "columna": 2 },
+      { "codigo": "022", "fila": 2, "columna": 3 },
+      { "codigo": "023", "fila": 2, "columna": 4 },
+      { "codigo": "035", "fila": 2, "columna": 5 },
+      { "codigo": "036", "fila": 2, "columna": 6 },
+      { "codigo": "037", "fila": 2, "columna": 7 },
+      { "codigo": "050", "fila": 2, "columna": 8 },
+      { "codigo": "051", "fila": 2, "columna": 9 },
+      { "codigo": "052", "fila": 2, "columna": 10 },
+      { "codigo": "068", "fila": 2, "columna": 11 },
+      { "codigo": "069", "fila": 2, "columna": 12 },
+      { "codigo": "070", "fila": 2, "columna": 13 },
+      { "codigo": "013", "fila": 3, "columna": 1 },
+      { "codigo": "014", "fila": 3, "columna": 2 },
+      { "codigo": "020", "fila": 3, "columna": 3 },
+      { "codigo": "021", "fila": 3, "columna": 4 },
+      { "codigo": "032", "fila": 3, "columna": 5 },
+      { "codigo": "033", "fila": 3, "columna": 6 },
+      { "codigo": "034", "fila": 3, "columna": 7 },
+      { "codigo": "047", "fila": 3, "columna": 8 },
+      { "codigo": "048", "fila": 3, "columna": 9 },
+      { "codigo": "049", "fila": 3, "columna": 10 },
+      { "codigo": "065", "fila": 3, "columna": 11 },
+      { "codigo": "066", "fila": 3, "columna": 12 },
+      { "codigo": "067", "fila": 3, "columna": 13 },
+      { "codigo": "011", "fila": 4, "columna": 1 },
+      { "codigo": "012", "fila": 4, "columna": 2 },
+      { "codigo": "001", "fila": 4, "columna": 4, "esUrgente": true },
+      { "codigo": "044", "fila": 4, "columna": 8 },
+      { "codigo": "045", "fila": 4, "columna": 9 },
+      { "codigo": "046", "fila": 4, "columna": 10 },
+      { "codigo": "062", "fila": 4, "columna": 11 },
+      { "codigo": "063", "fila": 4, "columna": 12 },
+      { "codigo": "064", "fila": 4, "columna": 13 },
+      { "codigo": "009", "fila": 5, "columna": 1 },
+      { "codigo": "010", "fila": 5, "columna": 2 },
+      { "codigo": "002", "fila": 5, "columna": 4, "esUrgente": true },
+      { "codigo": "059", "fila": 5, "columna": 11 },
+      { "codigo": "060", "fila": 5, "columna": 12 },
+      { "codigo": "061", "fila": 5, "columna": 13 },
+      { "codigo": "007", "fila": 6, "columna": 1 },
+      { "codigo": "008", "fila": 6, "columna": 2 },
+      { "codigo": "003", "fila": 6, "columna": 4, "esUrgente": true },
+      { "codigo": "029", "fila": 6, "columna": 5 },
+      { "codigo": "030", "fila": 6, "columna": 6 },
+      { "codigo": "031", "fila": 6, "columna": 7 },
+      { "codigo": "005", "fila": 7, "columna": 1 },
+      { "codigo": "006", "fila": 7, "columna": 2 },
+      { "codigo": "019", "fila": 7, "columna": 3 },
+      { "codigo": "004", "fila": 7, "columna": 4, "esUrgente": true },
+      { "codigo": "026", "fila": 7, "columna": 5 },
+      { "codigo": "027", "fila": 7, "columna": 6 },
+      { "codigo": "028", "fila": 7, "columna": 7 },
+      { "codigo": "041", "fila": 7, "columna": 8 },
+      { "codigo": "042", "fila": 7, "columna": 9 },
+      { "codigo": "043", "fila": 7, "columna": 10 },
+      { "codigo": "056", "fila": 7, "columna": 11 },
+      { "codigo": "057", "fila": 7, "columna": 12 },
+      { "codigo": "058", "fila": 7, "columna": 13 }
+     ]
+    }
+   ]
+  },
+  {
+   "codigo": "RSO",
+   "nombre": "Robot Soldadura",
+   "seccion": "SOLDADURA",
+   "tipo": "ESTANTERIA",
+   "bloques": [
+    {
+     "titulo": "Robot Soldadura",
+     "huecos": [
+      { "codigo": "007", "fila": 1, "columna": 1 },
+      { "codigo": "008", "fila": 1, "columna": 2 },
+      { "codigo": "005", "fila": 2, "columna": 1 },
+      { "codigo": "006", "fila": 2, "columna": 2 },
+      { "codigo": "003", "fila": 3, "columna": 1 },
+      { "codigo": "004", "fila": 3, "columna": 2 },
+      { "codigo": "001", "fila": 4, "columna": 1 },
+      { "codigo": "002", "fila": 4, "columna": 2 }
+     ]
+    }
+   ]
+  },
+  {
+   "codigo": "REP",
+   "nombre": "Repasado",
+   "seccion": "REPASADO",
+   "tipo": "ESTANTERIA",
+   "bloques": [
+    {
+     "titulo": "Urgente",
+     "huecos": [
+      { "codigo": "001", "fila": 1, "columna": 1, "esUrgente": true },
+      { "codigo": "002", "fila": 2, "columna": 1, "esUrgente": true },
+      { "codigo": "003", "fila": 3, "columna": 1, "esUrgente": true },
+      { "codigo": "004", "fila": 4, "columna": 1, "esUrgente": true }
+     ]
+    },
+    {
+     "titulo": "Aluminio 1",
+     "huecos": [
+      { "codigo": "005", "fila": 1, "columna": 1 },
+      { "codigo": "006", "fila": 2, "columna": 1 },
+      { "codigo": "007", "fila": 3, "columna": 1 },
+      { "codigo": "008", "fila": 4, "columna": 1 },
+      { "codigo": "009", "fila": 5, "columna": 1 }
+     ]
+    },
+    {
+     "titulo": "Aluminio 2",
+     "huecos": [
+      { "codigo": "010", "fila": 1, "columna": 1 },
+      { "codigo": "011", "fila": 2, "columna": 1 },
+      { "codigo": "012", "fila": 3, "columna": 1 },
+      { "codigo": "013", "fila": 4, "columna": 1 },
+      { "codigo": "014", "fila": 5, "columna": 1 }
+     ]
+    },
+    {
+     "titulo": "Normal Individual 1",
+     "huecos": [
+      { "codigo": "015", "fila": 1, "columna": 1 },
+      { "codigo": "016", "fila": 2, "columna": 1 },
+      { "codigo": "017", "fila": 3, "columna": 1 },
+      { "codigo": "018", "fila": 4, "columna": 1 },
+      { "codigo": "019", "fila": 5, "columna": 1 }
+     ]
+    },
+    {
+     "titulo": "Normal Individual 2",
+     "huecos": [
+      { "codigo": "020", "fila": 1, "columna": 1 },
+      { "codigo": "021", "fila": 2, "columna": 1 },
+      { "codigo": "022", "fila": 3, "columna": 1 },
+      { "codigo": "023", "fila": 4, "columna": 1 },
+      { "codigo": "024", "fila": 5, "columna": 1 }
+     ]
+    },
+    {
+     "titulo": "Fuera",
+     "huecos": [
+      { "codigo": "037", "fila": 1, "columna": 1 },
+      { "codigo": "038", "fila": 1, "columna": 2 },
+      { "codigo": "039", "fila": 1, "columna": 3 },
+      { "codigo": "034", "fila": 2, "columna": 1 },
+      { "codigo": "035", "fila": 2, "columna": 2 },
+      { "codigo": "036", "fila": 2, "columna": 3 },
+      { "codigo": "031", "fila": 3, "columna": 1 },
+      { "codigo": "032", "fila": 3, "columna": 2 },
+      { "codigo": "033", "fila": 3, "columna": 3 },
+      { "codigo": "028", "fila": 4, "columna": 1 },
+      { "codigo": "029", "fila": 4, "columna": 2 },
+      { "codigo": "030", "fila": 4, "columna": 3 },
+      { "codigo": "025", "fila": 5, "columna": 1 },
+      { "codigo": "026", "fila": 5, "columna": 2 },
+      { "codigo": "027", "fila": 5, "columna": 3 }
+     ]
+    },
+    {
+     "titulo": "Dentro",
+     "huecos": [
+      { "codigo": "049", "fila": 1, "columna": 1 },
+      { "codigo": "050", "fila": 1, "columna": 2 },
+      { "codigo": "051", "fila": 1, "columna": 3 },
+      { "codigo": "046", "fila": 2, "columna": 1 },
+      { "codigo": "047", "fila": 2, "columna": 2 },
+      { "codigo": "048", "fila": 2, "columna": 3 },
+      { "codigo": "043", "fila": 3, "columna": 1 },
+      { "codigo": "044", "fila": 3, "columna": 2 },
+      { "codigo": "045", "fila": 3, "columna": 3 },
+      { "codigo": "040", "fila": 4, "columna": 1 },
+      { "codigo": "041", "fila": 4, "columna": 2 },
+      { "codigo": "042", "fila": 4, "columna": 3 }
+     ]
+    }
+   ]
+  },
+  {
+   "codigo": "BOM",
+   "nombre": "Bombo",
+   "seccion": "REPASADO",
+   "tipo": "ESTANTERIA",
+   "bloques": [
+    {
+     "titulo": "Bombo",
+     "huecos": [
+      { "codigo": "BOMBO 1", "fila": 1, "columna": 1 },
+      { "codigo": "BOMBO 2", "fila": 2, "columna": 1 }
+     ]
+    }
+   ]
+  },
+  {
+   "codigo": "PIN",
+   "nombre": "Pintura",
+   "seccion": "PINTURA",
+   "tipo": "ESTANTERIA",
+   "bloques": [
+    {
+     "titulo": "Estantería 1",
+     "huecos": [
+      { "codigo": "019", "fila": 1, "columna": 1 },
+      { "codigo": "020", "fila": 1, "columna": 2 },
+      { "codigo": "021", "fila": 1, "columna": 3 },
+      { "codigo": "022", "fila": 1, "columna": 4 },
+      { "codigo": "023", "fila": 1, "columna": 5 },
+      { "codigo": "024", "fila": 1, "columna": 6 },
+      { "codigo": "025", "fila": 1, "columna": 7 },
+      { "codigo": "026", "fila": 1, "columna": 8 },
+      { "codigo": "027", "fila": 1, "columna": 9 },
+      { "codigo": "010", "fila": 2, "columna": 1 },
+      { "codigo": "011", "fila": 2, "columna": 2 },
+      { "codigo": "012", "fila": 2, "columna": 3 },
+      { "codigo": "013", "fila": 2, "columna": 4 },
+      { "codigo": "014", "fila": 2, "columna": 5 },
+      { "codigo": "015", "fila": 2, "columna": 6 },
+      { "codigo": "016", "fila": 2, "columna": 7 },
+      { "codigo": "017", "fila": 2, "columna": 8 },
+      { "codigo": "018", "fila": 2, "columna": 9 },
+      { "codigo": "001", "fila": 3, "columna": 1 },
+      { "codigo": "002", "fila": 3, "columna": 2 },
+      { "codigo": "003", "fila": 3, "columna": 3 },
+      { "codigo": "004", "fila": 3, "columna": 4 },
+      { "codigo": "005", "fila": 3, "columna": 5 },
+      { "codigo": "006", "fila": 3, "columna": 6 },
+      { "codigo": "007", "fila": 3, "columna": 7 },
+      { "codigo": "008", "fila": 3, "columna": 8 },
+      { "codigo": "009", "fila": 3, "columna": 9 },
+      { "codigo": "SUELO", "fila": 4, "columna": 1, "esSuelo": true }
+     ]
+    },
+    {
+     "titulo": "Estantería 2",
+     "huecos": [
+      { "codigo": "037", "fila": 1, "columna": 1 },
+      { "codigo": "038", "fila": 1, "columna": 2 },
+      { "codigo": "039", "fila": 1, "columna": 3 },
+      { "codigo": "034", "fila": 2, "columna": 1 },
+      { "codigo": "035", "fila": 2, "columna": 2 },
+      { "codigo": "036", "fila": 2, "columna": 3 },
+      { "codigo": "031", "fila": 3, "columna": 1 },
+      { "codigo": "032", "fila": 3, "columna": 2 },
+      { "codigo": "033", "fila": 3, "columna": 3 },
+      { "codigo": "028", "fila": 4, "columna": 1 },
+      { "codigo": "029", "fila": 4, "columna": 2 },
+      { "codigo": "030", "fila": 4, "columna": 3 }
+     ]
+    }
+   ]
+  },
+  {
+   "codigo": "SXP",
+   "nombre": "Soldadura Puntos",
+   "seccion": "SXP",
+   "tipo": "ESTANTERIA",
+   "bloques": [
+    {
+     "titulo": "Soldadura por puntos",
+     "huecos": [
+      { "codigo": "009", "fila": 1, "columna": 1 },
+      { "codigo": "010", "fila": 1, "columna": 2 },
+      { "codigo": "007", "fila": 2, "columna": 1 },
+      { "codigo": "008", "fila": 2, "columna": 2 },
+      { "codigo": "005", "fila": 3, "columna": 1 },
+      { "codigo": "006", "fila": 3, "columna": 2 },
+      { "codigo": "003", "fila": 4, "columna": 1 },
+      { "codigo": "004", "fila": 4, "columna": 2 },
+      { "codigo": "001", "fila": 5, "columna": 1 },
+      { "codigo": "002", "fila": 5, "columna": 2 }
+     ]
+    }
+   ]
+  },
+  {
+   "codigo": "COM",
+   "nombre": "Comodín",
+   "seccion": "OTROS",
+   "tipo": "ESTANTERIA",
+   "bloques": [
+    {
+     "titulo": "Comodín Est. 1",
+     "huecos": [
+      { "codigo": "016", "fila": 1, "columna": 1 },
+      { "codigo": "017", "fila": 1, "columna": 2 },
+      { "codigo": "018", "fila": 1, "columna": 3 },
+      { "codigo": "013", "fila": 2, "columna": 1 },
+      { "codigo": "014", "fila": 2, "columna": 2 },
+      { "codigo": "015", "fila": 2, "columna": 3 },
+      { "codigo": "010", "fila": 3, "columna": 1 },
+      { "codigo": "011", "fila": 3, "columna": 2 },
+      { "codigo": "012", "fila": 3, "columna": 3 },
+      { "codigo": "007", "fila": 4, "columna": 1 },
+      { "codigo": "008", "fila": 4, "columna": 2 },
+      { "codigo": "009", "fila": 4, "columna": 3 },
+      { "codigo": "004", "fila": 5, "columna": 1 },
+      { "codigo": "005", "fila": 5, "columna": 2 },
+      { "codigo": "006", "fila": 5, "columna": 3 },
+      { "codigo": "001", "fila": 6, "columna": 1 },
+      { "codigo": "002", "fila": 6, "columna": 2 },
+      { "codigo": "003", "fila": 6, "columna": 3 }
+     ]
+    }
+   ]
+  },
+  {
+   "codigo": "RPL",
+   "nombre": "Autoplegadora",
+   "seccion": "AUTOPLEGADORA",
+   "tipo": "ESTANTERIA",
+   "bloques": [
+    {
+     "titulo": "Estantería 1 Autoplegadora",
+     "huecos": [
+      { "codigo": "033", "fila": 1, "columna": 1 },
+      { "codigo": "034", "fila": 1, "columna": 2 },
+      { "codigo": "035", "fila": 1, "columna": 3 },
+      { "codigo": "030", "fila": 2, "columna": 1 },
+      { "codigo": "031", "fila": 2, "columna": 2 },
+      { "codigo": "032", "fila": 2, "columna": 3 },
+      { "codigo": "027", "fila": 3, "columna": 1 },
+      { "codigo": "028", "fila": 3, "columna": 2 },
+      { "codigo": "029", "fila": 3, "columna": 3 },
+      { "codigo": "024", "fila": 4, "columna": 1 },
+      { "codigo": "025", "fila": 4, "columna": 2 },
+      { "codigo": "026", "fila": 4, "columna": 3 },
+      { "codigo": "021", "fila": 5, "columna": 1 },
+      { "codigo": "022", "fila": 5, "columna": 2 },
+      { "codigo": "023", "fila": 5, "columna": 3 },
+      { "codigo": "018", "fila": 6, "columna": 1 },
+      { "codigo": "019", "fila": 6, "columna": 2 },
+      { "codigo": "020", "fila": 6, "columna": 3 },
+      { "codigo": "015", "fila": 7, "columna": 1 },
+      { "codigo": "016", "fila": 7, "columna": 2 },
+      { "codigo": "017", "fila": 7, "columna": 3 }
+     ]
+    },
+    {
+     "titulo": "Estantería 2 Autoplegado",
+     "huecos": [
+      { "codigo": "013", "fila": 1, "columna": 1 },
+      { "codigo": "014", "fila": 1, "columna": 2 },
+      { "codigo": "011", "fila": 2, "columna": 1 },
+      { "codigo": "012", "fila": 2, "columna": 2 },
+      { "codigo": "009", "fila": 3, "columna": 1 },
+      { "codigo": "010", "fila": 3, "columna": 2 },
+      { "codigo": "007", "fila": 4, "columna": 1 },
+      { "codigo": "008", "fila": 4, "columna": 2 },
+      { "codigo": "005", "fila": 5, "columna": 1 },
+      { "codigo": "006", "fila": 5, "columna": 2 },
+      { "codigo": "003", "fila": 6, "columna": 1 },
+      { "codigo": "004", "fila": 6, "columna": 2 },
+      { "codigo": "001", "fila": 7, "columna": 1 },
+      { "codigo": "002", "fila": 7, "columna": 2 }
+     ]
+    }
+   ]
+  },
+  {
+   "codigo": "ARO",
+   "nombre": "Autoroscadora",
+   "seccion": "AUTOPLEGADORA",
+   "tipo": "ESTANTERIA",
+   "bloques": [
+    {
+     "titulo": "Estantería Autoroscadora",
+     "huecos": [
+      { "codigo": "005", "fila": 1, "columna": 1 },
+      { "codigo": "006", "fila": 1, "columna": 2 },
+      { "codigo": "003", "fila": 2, "columna": 1 },
+      { "codigo": "004", "fila": 2, "columna": 2 },
+      { "codigo": "001", "fila": 3, "columna": 1 },
+      { "codigo": "002", "fila": 3, "columna": 2 }
+     ]
+    }
+   ]
+  },
+  {
+   "codigo": "CAL",
+   "nombre": "Calidad",
+   "seccion": "CALIDAD",
+   "tipo": "ESTANTERIA",
+   "bloques": [
+    {
+     "titulo": "Reprocesos (Estantería 1)",
+     "huecos": [
+      { "codigo": "001", "fila": 1, "columna": 1, "esReproceso": true },
+      { "codigo": "002", "fila": 1, "columna": 2, "esReproceso": true },
+      { "codigo": "003", "fila": 2, "columna": 1, "esReproceso": true },
+      { "codigo": "004", "fila": 2, "columna": 2, "esReproceso": true },
+      { "codigo": "011", "fila": 2, "columna": 3, "esReproceso": true },
+      { "codigo": "012", "fila": 2, "columna": 4, "esReproceso": true },
+      { "codigo": "013", "fila": 2, "columna": 5, "esReproceso": true },
+      { "codigo": "005", "fila": 3, "columna": 1, "esReproceso": true },
+      { "codigo": "006", "fila": 3, "columna": 2, "esReproceso": true },
+      { "codigo": "014", "fila": 3, "columna": 3, "esReproceso": true },
+      { "codigo": "015", "fila": 3, "columna": 4, "esReproceso": true },
+      { "codigo": "016", "fila": 3, "columna": 5, "esReproceso": true },
+      { "codigo": "007", "fila": 4, "columna": 1, "esReproceso": true },
+      { "codigo": "008", "fila": 4, "columna": 2, "esReproceso": true },
+      { "codigo": "017", "fila": 4, "columna": 3, "esReproceso": true },
+      { "codigo": "018", "fila": 4, "columna": 4, "esReproceso": true },
+      { "codigo": "019", "fila": 4, "columna": 5, "esReproceso": true },
+      { "codigo": "009", "fila": 5, "columna": 1, "esReproceso": true },
+      { "codigo": "010", "fila": 5, "columna": 2, "esReproceso": true },
+      { "codigo": "020", "fila": 5, "columna": 3, "esReproceso": true },
+      { "codigo": "021", "fila": 5, "columna": 4, "esReproceso": true },
+      { "codigo": "022", "fila": 5, "columna": 5, "esReproceso": true }
+     ]
+    },
+    {
+     "titulo": "Estantería 2",
+     "huecos": [
+      { "codigo": "023", "fila": 1, "columna": 1 },
+      { "codigo": "024", "fila": 1, "columna": 2 },
+      { "codigo": "025", "fila": 1, "columna": 3 },
+      { "codigo": "026", "fila": 2, "columna": 1 },
+      { "codigo": "027", "fila": 2, "columna": 2 },
+      { "codigo": "028", "fila": 2, "columna": 3 },
+      { "codigo": "029", "fila": 3, "columna": 1, "esUrgente": true },
+      { "codigo": "030", "fila": 3, "columna": 2 },
+      { "codigo": "031", "fila": 3, "columna": 3 },
+      { "codigo": "032", "fila": 4, "columna": 1, "esUrgente": true },
+      { "codigo": "033", "fila": 4, "columna": 2 },
+      { "codigo": "034", "fila": 4, "columna": 3 }
+     ]
+    }
+   ]
+  },
+  {
+   "codigo": "ZIN",
+   "nombre": "Zincado",
+   "seccion": "ZINCADO",
+   "tipo": "ESTANTERIA",
+   "bloques": [
+    {
+     "titulo": "Baldas Zincado",
+     "huecos": [
+      { "codigo": "005", "fila": 1, "columna": 1 },
+      { "codigo": "004", "fila": 2, "columna": 1 },
+      { "codigo": "003", "fila": 3, "columna": 1 },
+      { "codigo": "002", "fila": 4, "columna": 1 },
+      { "codigo": "001", "fila": 5, "columna": 1 }
+     ]
+    }
+   ]
+  },
+  {
+   "codigo": "UTS",
+   "nombre": "Útiles Soldadura",
+   "seccion": "SOLDADURA",
+   "tipo": "ESTANTERIA",
+   "bloques": [
+    {
+     "titulo": "Útiles Soldadura",
+     "huecos": [
+      { "codigo": "UTIL SOL. 011", "fila": 1, "columna": 1 },
+      { "codigo": "UTIL SOL. 012", "fila": 1, "columna": 2 },
+      { "codigo": "UTIL SOL. 009", "fila": 2, "columna": 1 },
+      { "codigo": "UTIL SOL. 010", "fila": 2, "columna": 2 },
+      { "codigo": "UTIL SOL. 007", "fila": 3, "columna": 1 },
+      { "codigo": "UTIL SOL. 008", "fila": 3, "columna": 2 },
+      { "codigo": "UTIL SOL. 005", "fila": 4, "columna": 1 },
+      { "codigo": "UTIL SOL. 006", "fila": 4, "columna": 2 },
+      { "codigo": "UTIL SOL. 003", "fila": 5, "columna": 1 },
+      { "codigo": "UTIL SOL. 004", "fila": 5, "columna": 2 },
+      { "codigo": "UTIL SOL. 001", "fila": 6, "columna": 1 },
+      { "codigo": "UTIL SOL. 002", "fila": 6, "columna": 2 }
+     ]
+    }
+   ]
+  },
+  {
+   "codigo": "CS",
+   "nombre": "Carro Soldadura",
+   "seccion": "SOLDADURA",
+   "tipo": "CARRO",
+   "bloques": [
+    {
+     "titulo": "Carro Soldadura",
+     "huecos": [
+      { "codigo": "001", "fila": 1, "columna": 1 },
+      { "codigo": "002", "fila": 2, "columna": 1 },
+      { "codigo": "003", "fila": 3, "columna": 1 },
+      { "codigo": "004", "fila": 4, "columna": 1 }
+     ]
+    }
+   ]
+  },
+  {
+   "codigo": "CP1",
+   "nombre": "Carro Plegadora 1",
+   "seccion": "PLEGADORA",
+   "tipo": "CARRO",
+   "bloques": [
+    {
+     "titulo": "Carro Plegadora 1",
+     "huecos": [
+      { "codigo": "001", "fila": 1, "columna": 1 },
+      { "codigo": "002", "fila": 2, "columna": 1 },
+      { "codigo": "003", "fila": 3, "columna": 1 },
+      { "codigo": "004", "fila": 4, "columna": 1 }
+     ]
+    }
+   ]
+  },
+  {
+   "codigo": "CP2",
+   "nombre": "Carro Plegadora 2",
+   "seccion": "PLEGADORA",
+   "tipo": "CARRO",
+   "bloques": [
+    {
+     "titulo": "Carro Plegadora 2",
+     "huecos": [
+      { "codigo": "001", "fila": 1, "columna": 1 },
+      { "codigo": "002", "fila": 2, "columna": 1 },
+      { "codigo": "003", "fila": 3, "columna": 1 },
+      { "codigo": "004", "fila": 4, "columna": 1 }
+     ]
+    }
+   ]
+  },
+  {
+   "codigo": "CAM",
+   "nombre": "Carro Plegadora Amada",
+   "seccion": "AUTOPLEGADORA",
+   "tipo": "CARRO",
+   "bloques": [
+    {
+     "titulo": "Carro Plegadora Amada",
+     "huecos": [
+      { "codigo": "001", "fila": 1, "columna": 1 },
+      { "codigo": "002", "fila": 2, "columna": 1 },
+      { "codigo": "003", "fila": 3, "columna": 1 },
+      { "codigo": "004", "fila": 4, "columna": 1 },
+      { "codigo": "SUELO AMADA", "fila": 5, "columna": 1, "esSuelo": true }
+     ]
+    }
+   ]
+  },
+  {
+   "codigo": "CRP",
+   "nombre": "Carro Robot de Plegado",
+   "seccion": "AUTOPLEGADORA",
+   "tipo": "CARRO",
+   "bloques": [
+    {
+     "titulo": "Carro Robot de Plegado",
+     "huecos": [
+      { "codigo": "001", "fila": 1, "columna": 1 },
+      { "codigo": "002", "fila": 2, "columna": 1 },
+      { "codigo": "003", "fila": 3, "columna": 1 },
+      { "codigo": "004", "fila": 4, "columna": 1 }
+     ]
+    }
+   ]
+  }
+ ]
+}

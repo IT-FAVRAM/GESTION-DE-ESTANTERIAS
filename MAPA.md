@@ -11,10 +11,11 @@ Si una ruta de este mapa no existe, búscala, corrige la línea y dilo.
 |---|---|
 | Instrucciones para Claude | `CLAUDE.md` (definición, reglas inamovibles, comandos) y este `MAPA.md` |
 | Explicación para personas | `README.md` |
-| Carpetas, ramas y copias de seguridad de lo borrado | `CARPETAS-Y-RAMAS.md` |
+| Carpetas, ramas y copias de seguridad de lo borrado | `documentacion/CARPETAS-Y-RAMAS.md` |
 | Lanzadores de kiosko (NO mover ni renombrar) | `KIOSKO_AUTO_INICIO.bat`, `KIOSKO_CONFIGURAR.bat`, `KIOSKO_LANZAR.bat`, `KIOSKO_DETENER.bat` |
 | Arranque local y prueba con el ERP | `INICIAR.bat`, `INICIAR_PRUEBA_ERP.bat` |
 | Ver el kiosko con el código local (no producción) | `KIOSKO_VER_LOCAL.bat` |
+| API .NET nueva (sustituirá a Firebase poco a poco), con sus pruebas y SQL | `api-net/` (ver su `README.md`) |
 | Configuración de Firebase (hosting, functions, reglas) | `firebase.json`, `.firebaserc` |
 | Reglas de Claude, skills y memoria del agente | `.claude/` |
 | Hook de pre-commit (husky) | `.husky/pre-commit` |

@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/compartido/">
+    <Project Path="compartido/Wms.Compartido.csproj" />
+  </Folder>
+  <Folder Name="/pruebas/">
+    <Project Path="pruebas/Wms.Pruebas.csproj" />
+  </Folder>
+  <Folder Name="/servidor/">
+    <Project Path="servidor/Wms.Servidor.csproj" />
+  </Folder>
+</Solution>
