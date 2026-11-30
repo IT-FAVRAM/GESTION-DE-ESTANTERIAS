@@ -184,29 +184,32 @@ const KioskView: React.FC = () => {
           onLogout={logout}
           onBack={cerrarMateriales}
           onHelp={() => setShowHelp(true)}
-          actionButtons={(!isTouch && action === 'idle') ? (
-            <OperativeActionButtons engine={engine} config={config} />
-          ) : undefined}
+          selector={<ShelfSelector shelves={codigosMateriales} currentShelf={activeCode} onSelectShelf={cambiarMaterial} />}
+          searchSlotRef={setSearchHost}
         />
-        {codigosMateriales.length > 1 && (
-          <div className="bg-sky-50 border-b border-slate-200 px-4 py-2 flex justify-center">
-            <ShelfSelector shelves={codigosMateriales} currentShelf={activeCode} onSelectShelf={cambiarMaterial} />
+        {/* Selector y buscador arriba; la estantería ocupa todo el alto y no se pliega. */}
+        <div className="flex-1 min-h-0 flex">
+          <div className="flex-1 min-w-0 flex flex-col">
+            <OperativeShelfArea
+              engine={engine}
+              config={config}
+              fullscreenGrid
+              forceSingleBlock
+              fitHeight
+              searchPortalTarget={searchHost}
+              hideKpiStrip
+              compactSearch
+              colorOnly
+              userSection={null}
+              accessibleShelves={codigosMateriales}
+            />
           </div>
-        )}
-        <div className="flex-1 min-h-0 min-w-0 w-full flex flex-col">
-          <OperativeShelfArea
-            engine={engine}
-            config={config}
-            fullscreenGrid
-            forceSingleBlock
-            hideKpiStrip
-            compactSearch
-            colorOnly
-            userSection={null}
-            accessibleShelves={codigosMateriales}
-          />
+          {action === 'idle' && (
+            <aside className="w-24 shrink-0 border-l border-slate-200 bg-white p-1.5 flex flex-col gap-1.5">
+              <OperativeActionButtons engine={engine} config={config} size="rail" />
+            </aside>
+          )}
         </div>
-        {isTouch && <OperativeActionBar engine={engine} config={config} />}
         {showHelp && <KioskHelpModal bajarMaterial={!!config.actions.bajarMaterial} onClose={() => setShowHelp(false)} />}
       </div>
     );

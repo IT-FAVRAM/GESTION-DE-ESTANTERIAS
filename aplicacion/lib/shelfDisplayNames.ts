@@ -18,6 +18,8 @@ export const SHELF_DISPLAY_NAMES: Record<string, string> = {
   'BOM': 'Bombo',
   'PIN': 'Pintura',
   'CAL': 'Calidad',
+  'MT1': 'Materiales 1',
+  'MT2': 'Materiales 2',
 };
 
 export const getShelfDisplayName = (code: string): string => {

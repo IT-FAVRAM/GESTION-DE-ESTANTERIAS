@@ -518,7 +518,6 @@ export const SHELF_DEFINITIONS: Shelf[] = [
           title: 'Materiales Mecanizado 1',
           subtitle: '2 columnas de 5 + 2 baldas centrales · MAT. MEC 001-012',
           zoneName: 'MATERIALES',
-          fullWidth: true,
           // Columnas laterales 001-005 y 006-010; las dos baldas del centro son 011 y 012.
           rows: [
             ['MAT. MEC 001', null,           'MAT. MEC 006'],
@@ -545,7 +544,6 @@ export const SHELF_DEFINITIONS: Shelf[] = [
           title: 'Materiales Mecanizado 2',
           subtitle: '2 columnas de 10 · MAT. MEC 013-032',
           zoneName: 'MATERIALES',
-          fullWidth: true,
           // Columna izquierda 013-022 y derecha 023-032, de arriba abajo.
           rows: [
             ['MAT. MEC 013', 'MAT. MEC 023'],

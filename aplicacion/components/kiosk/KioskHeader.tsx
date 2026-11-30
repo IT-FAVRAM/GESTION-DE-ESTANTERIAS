@@ -20,6 +20,8 @@ interface KioskHeaderProps {
   /** Abre la pantalla de MATERIALES (solo kioskos de Mecanizado y Prensas). */
   onMateriales?: () => void;
   actionButtons?: React.ReactNode;
+  /** Selector de estantería dentro de la cabecera, junto al buscador (pantalla MATERIALES). */
+  selector?: React.ReactNode;
   /**
    * Nodo donde se monta (portal) el buscador en tablet horizontal. Si se pasa,
    * ocupa el centro de la cabecera en lugar de `actionButtons`.
@@ -38,11 +40,17 @@ const KioskHeader: React.FC<KioskHeaderProps> = ({
   onHelp,
   onMateriales,
   actionButtons,
+  selector,
   searchSlotRef,
 }) => (
   <AppHeader
     title={shelfName || shelfCode}
-    center={searchSlotRef ? <div ref={searchSlotRef} className="w-full max-w-2xl px-2" /> : actionButtons}
+    center={searchSlotRef ? (
+      <>
+        {selector}
+        <div ref={searchSlotRef} className="w-full max-w-2xl px-2" />
+      </>
+    ) : actionButtons}
     centerOverflowVisible={!!searchSlotRef}
     right={(onHelp || onMateriales) && (
       <>
