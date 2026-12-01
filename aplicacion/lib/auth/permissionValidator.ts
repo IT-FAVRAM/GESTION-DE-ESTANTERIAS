@@ -7,7 +7,7 @@
  */
 
 import type { UserRole, WarehouseSection } from '../firestoreSchema';
-import { getSectionForShelf } from '../firestoreSchema';
+import { getSectionForShelf, hasMecanizadoAccess, isMaterialShelf } from '../firestoreSchema';
 
 export interface PermissionContext {
   role: UserRole | null;
@@ -71,6 +71,9 @@ export const canAccessShelf = (ctx: PermissionContext, shelfCode: string): boole
     // Acceso a las estanterías adicionales configuradas en el dispositivo
     // (device.allowedShelves) — fuente de verdad única, igual que el backend.
     if (ctx.allowedShelves && ctx.allowedShelves.map((s) => s.toUpperCase()).includes(targetUpper)) return true;
+
+    // Materiales de Mecanizado (MT1, MT2): basta con tener PRE/MEC/PME, igual que el backend.
+    if (isMaterialShelf(targetUpper) && hasMecanizadoAccess([primaryShelfUpper, ...(ctx.allowedShelves ?? [])])) return true;
 
     // Compatibilidad: mapa estático de estanterías adicionales por kiosko.
     const additionalShelves = KIOSK_ADDITIONAL_SHELVES[primaryShelfUpper];
