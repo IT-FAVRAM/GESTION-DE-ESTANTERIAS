@@ -22,6 +22,8 @@ public record Hueco
     public bool EsUrgente { get; init; }
     public bool EsSuelo { get; init; }
     public bool EsReproceso { get; init; }
+    public bool EsAluminio { get; init; }
+    public bool EsRevision { get; init; }
 }
 
 public record Operario

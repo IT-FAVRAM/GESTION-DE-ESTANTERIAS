@@ -2,12 +2,14 @@
 
   <ItemGroup>
     <ProjectReference Include="..\compartido\Wms.Compartido.csproj" />
+    <EmbeddedResource Include="Sql\Esquema.sql" />
+    <Content Update="Fabrica\fabrica.json" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Dapper" Version="2.1.89" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.Negotiate" Version="10.0.15" />
-    <PackageReference Include="Microsoft.Data.SqlClient" Version="7.1.1" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.15" />
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
   </ItemGroup>
 

@@ -138,3 +138,9 @@ herramientas/servidor/migraciones/backup_*.json
 # Copias de seguridad de ramas borradas y perfil del navegador del kiosko local (solo local)
 archivo-ramas/
 kiosko-local/
+
+# Base SQLite del WMS (datos reales, solo en el equipo)
+api-net/servidor/datos/
+*.db
+*.db-shm
+*.db-wal
