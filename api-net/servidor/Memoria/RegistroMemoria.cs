@@ -1,3 +1,4 @@
+using Wms.Servidor.Fabrica;
 using Wms.Servidor.Datos;
 
 namespace Wms.Servidor.Memoria;
@@ -8,7 +9,7 @@ public static class RegistroMemoria
     public static void AddDatosEnMemoria(this IServiceCollection servicios, IHostEnvironment entorno, IConfiguration configuracion)
     {
         var almacen = new AlmacenMemoria();
-        CargaFabrica.Cargar(almacen, Path.Combine(entorno.ContentRootPath, "Memoria", "fabrica.json"));
+        CargaFabrica.Cargar(almacen, CatalogoFabrica.Ruta(entorno));
         DatosDePrueba.Cargar(almacen, configuracion["Datos:GrupoDesarrollo"] ?? "");
 
         servicios.AddSingleton(almacen);

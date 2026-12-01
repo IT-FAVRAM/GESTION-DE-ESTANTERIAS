@@ -1,39 +1,29 @@
 namespace Wms.Servidor.Sql;
 
 /// <summary>
-/// Cada cambio guarda la existencia y su línea de histórico en una sola transacción:
-/// o se hacen las dos cosas o ninguna.
+/// Cada cambio guarda el stock y su línea de histórico juntos
+/// (BaseDatos.Ejecutar abre una transacción): o se hacen las dos cosas o ninguna.
 /// </summary>
 public static class CambiosInventario
 {
     public const string Ubicar = """
-        SET XACT_ABORT ON;
-        BEGIN TRANSACTION;
-        INSERT INTO wms.Existencia
-            (UbicacionId, ArticuloCodigo, OrdenFabricacion, Cantidad, CosteUnitario, OperarioNumero, CuentaAD)
+        INSERT INTO Stock (UbicacionId, Articulo, Orden, Cantidad, Coste, Operario, Usuario)
         VALUES (@UbicacionId, @Articulo, @Orden, @Cantidad, @CosteUnitario, @OperarioNumero, @Cuenta);
-        INSERT INTO wms.Movimiento (Tipo, ArticuloCodigo, OrdenFabricacion, DestinoId, OperarioNumero, CuentaAD)
+        INSERT INTO Movimiento (Tipo, Articulo, Orden, Destino, Operario, Usuario)
         VALUES ('UBICAR', @Articulo, @Orden, @UbicacionId, @OperarioNumero, @Cuenta);
-        COMMIT;
         """;
 
     public const string Retirar = """
-        SET XACT_ABORT ON;
-        BEGIN TRANSACTION;
-        INSERT INTO wms.Movimiento (Tipo, ArticuloCodigo, OrdenFabricacion, OrigenId, OperarioNumero, CuentaAD)
-        SELECT 'RETIRAR', ArticuloCodigo, OrdenFabricacion, UbicacionId, @OperarioNumero, @Cuenta
-        FROM wms.Existencia WHERE Id = @existenciaId;
-        DELETE FROM wms.Existencia WHERE Id = @existenciaId;
-        COMMIT;
+        INSERT INTO Movimiento (Tipo, Articulo, Orden, Origen, Operario, Usuario)
+        SELECT 'RETIRAR', Articulo, Orden, UbicacionId, @OperarioNumero, @Cuenta
+        FROM Stock WHERE Id = @existenciaId;
+        DELETE FROM Stock WHERE Id = @existenciaId;
         """;
 
     public const string Mover = """
-        SET XACT_ABORT ON;
-        BEGIN TRANSACTION;
-        INSERT INTO wms.Movimiento (Tipo, ArticuloCodigo, OrdenFabricacion, OrigenId, DestinoId, OperarioNumero, CuentaAD)
-        SELECT 'MOVER', ArticuloCodigo, OrdenFabricacion, UbicacionId, @destinoId, @OperarioNumero, @Cuenta
-        FROM wms.Existencia WHERE Id = @existenciaId;
-        UPDATE wms.Existencia SET UbicacionId = @destinoId WHERE Id = @existenciaId;
-        COMMIT;
+        INSERT INTO Movimiento (Tipo, Articulo, Orden, Origen, Destino, Operario, Usuario)
+        SELECT 'MOVER', Articulo, Orden, UbicacionId, @destinoId, @OperarioNumero, @Cuenta
+        FROM Stock WHERE Id = @existenciaId;
+        UPDATE Stock SET UbicacionId = @destinoId WHERE Id = @existenciaId;
         """;
 }

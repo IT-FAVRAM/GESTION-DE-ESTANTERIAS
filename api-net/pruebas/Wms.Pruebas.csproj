@@ -20,7 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\servidor\Wms.Servidor.csproj" />
-    <None Include="..\servidor\Memoria\fabrica.json" Link="fabrica.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\servidor\Fabrica\fabrica.json" Link="fabrica.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

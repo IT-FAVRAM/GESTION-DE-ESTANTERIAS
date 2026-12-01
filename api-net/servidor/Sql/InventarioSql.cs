@@ -6,11 +6,11 @@ namespace Wms.Servidor.Sql;
 public class InventarioSql(BaseDatos bd) : IInventario
 {
     public Task<IReadOnlyList<Existencia>> EnHueco(int ubicacionId) =>
-        bd.Lista<Existencia>(ConsultasInventario.Existencias + "WHERE e.UbicacionId = @ubicacionId ORDER BY e.UbicadoEn",
+        bd.Lista<Existencia>(ConsultasInventario.Existencias + "WHERE s.UbicacionId = @ubicacionId ORDER BY s.Fecha",
             new { ubicacionId });
 
     public Task<Existencia?> Existencia(int id) =>
-        bd.Uno<Existencia>(ConsultasInventario.Existencias + "WHERE e.Id = @id", new { id });
+        bd.Uno<Existencia>(ConsultasInventario.Existencias + "WHERE s.Id = @id", new { id });
 
     public Task<IReadOnlyList<Localizacion>> Buscar(string texto) =>
         bd.Lista<Localizacion>(ConsultasInventario.Buscar, new { patron = $"%{Literal(texto)}%" });
@@ -31,7 +31,7 @@ public class InventarioSql(BaseDatos bd) : IInventario
     public Task Mover(int existenciaId, int destinoId, Autor autor) =>
         bd.Ejecutar(CambiosInventario.Mover, new { existenciaId, destinoId, autor.OperarioNumero, autor.Cuenta });
 
-    // Para que %, _ y [ escritos por el usuario se busquen tal cual en el LIKE.
+    // Para que \, % y _ escritos por el usuario se busquen tal cual en el LIKE (ESCAPE '\').
     private static string Literal(string texto) =>
-        texto.Replace("[", "[[]").Replace("%", "[%]").Replace("_", "[_]");
+        texto.Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_");
 }

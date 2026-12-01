@@ -4,32 +4,33 @@ public static class ConsultasInventario
 {
     /// <summary>Le falta el WHERE, que añade quien la usa.</summary>
     public const string Existencias = """
-        SELECT e.Id, e.UbicacionId, e.ArticuloCodigo AS Articulo, e.OrdenFabricacion AS Orden,
-               e.Cantidad, e.CosteUnitario, o.Nombre AS Operario, e.UbicadoEn
-        FROM wms.Existencia e
-        LEFT JOIN wms.Operario o ON o.Numero = e.OperarioNumero
+        SELECT s.Id, s.UbicacionId, s.Articulo, s.Orden, s.Cantidad, s.Coste AS CosteUnitario,
+               o.Nombre AS Operario, s.Fecha AS UbicadoEn
+        FROM Stock s
+        LEFT JOIN Operario o ON o.Numero = s.Operario
 
         """;
 
+    /// <summary>El patrón llega con \ delante de %, _ y \ para buscarlos tal cual.</summary>
     public const string Buscar = """
-        SELECT ArticuloCodigo AS Articulo, OrdenFabricacion AS Orden, Estanteria, UbicacionId, Ubicacion
-        FROM wms.LocalizacionArticulo
-        WHERE ArticuloCodigo LIKE @patron OR OrdenFabricacion LIKE @patron
-        ORDER BY Estanteria, Ubicacion
+        SELECT s.Articulo, s.Orden, u.Estanteria, s.UbicacionId, u.Codigo AS Ubicacion
+        FROM Stock s
+        JOIN Ubicacion u ON u.Id = s.UbicacionId
+        WHERE s.Articulo LIKE @patron ESCAPE '\' OR s.Orden LIKE @patron ESCAPE '\'
+        ORDER BY u.Estanteria, u.Codigo
+        LIMIT 200
         """;
 
     public const string Movimientos = """
-        SELECT TOP (@cuantos)
-               m.Fecha, m.Tipo, m.ArticuloCodigo AS Articulo, m.OrdenFabricacion AS Orden,
-               eo.Codigo + ' ' + uo.Codigo AS Origen,
-               ed.Codigo + ' ' + ud.Codigo AS Destino,
-               o.Nombre AS Operario, m.CuentaAD AS Cuenta
-        FROM wms.Movimiento m
-        LEFT JOIN wms.Ubicacion  uo ON uo.Id = m.OrigenId
-        LEFT JOIN wms.Estanteria eo ON eo.Id = uo.EstanteriaId
-        LEFT JOIN wms.Ubicacion  ud ON ud.Id = m.DestinoId
-        LEFT JOIN wms.Estanteria ed ON ed.Id = ud.EstanteriaId
-        LEFT JOIN wms.Operario   o  ON o.Numero = m.OperarioNumero
+        SELECT m.Fecha, m.Tipo, m.Articulo, m.Orden,
+               uo.Estanteria || ' ' || uo.Codigo AS Origen,
+               ud.Estanteria || ' ' || ud.Codigo AS Destino,
+               o.Nombre AS Operario, m.Usuario AS Cuenta
+        FROM Movimiento m
+        LEFT JOIN Ubicacion uo ON uo.Id = m.Origen
+        LEFT JOIN Ubicacion ud ON ud.Id = m.Destino
+        LEFT JOIN Operario  o  ON o.Numero = m.Operario
         ORDER BY m.Id DESC
+        LIMIT @cuantos
         """;
 }

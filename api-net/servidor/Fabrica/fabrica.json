@@ -326,21 +326,21 @@
     {
      "titulo": "Aluminio 1",
      "huecos": [
-      { "codigo": "005", "fila": 1, "columna": 1 },
-      { "codigo": "006", "fila": 2, "columna": 1 },
-      { "codigo": "007", "fila": 3, "columna": 1 },
-      { "codigo": "008", "fila": 4, "columna": 1 },
-      { "codigo": "009", "fila": 5, "columna": 1 }
+      { "codigo": "005", "fila": 1, "columna": 1, "esAluminio": true },
+      { "codigo": "006", "fila": 2, "columna": 1, "esAluminio": true },
+      { "codigo": "007", "fila": 3, "columna": 1, "esAluminio": true },
+      { "codigo": "008", "fila": 4, "columna": 1, "esAluminio": true },
+      { "codigo": "009", "fila": 5, "columna": 1, "esAluminio": true }
      ]
     },
     {
      "titulo": "Aluminio 2",
      "huecos": [
-      { "codigo": "010", "fila": 1, "columna": 1 },
-      { "codigo": "011", "fila": 2, "columna": 1 },
-      { "codigo": "012", "fila": 3, "columna": 1 },
-      { "codigo": "013", "fila": 4, "columna": 1 },
-      { "codigo": "014", "fila": 5, "columna": 1 }
+      { "codigo": "010", "fila": 1, "columna": 1, "esAluminio": true },
+      { "codigo": "011", "fila": 2, "columna": 1, "esAluminio": true },
+      { "codigo": "012", "fila": 3, "columna": 1, "esAluminio": true },
+      { "codigo": "013", "fila": 4, "columna": 1, "esAluminio": true },
+      { "codigo": "014", "fila": 5, "columna": 1, "esAluminio": true }
      ]
     },
     {
@@ -645,10 +645,10 @@
       { "codigo": "028", "fila": 2, "columna": 3 },
       { "codigo": "029", "fila": 3, "columna": 1, "esUrgente": true },
       { "codigo": "030", "fila": 3, "columna": 2 },
-      { "codigo": "031", "fila": 3, "columna": 3 },
+      { "codigo": "031", "fila": 3, "columna": 3, "esRevision": true },
       { "codigo": "032", "fila": 4, "columna": 1, "esUrgente": true },
       { "codigo": "033", "fila": 4, "columna": 2 },
-      { "codigo": "034", "fila": 4, "columna": 3 }
+      { "codigo": "034", "fila": 4, "columna": 3, "esRevision": true }
      ]
     }
    ]
@@ -778,6 +778,64 @@
       { "codigo": "002", "fila": 2, "columna": 1 },
       { "codigo": "003", "fila": 3, "columna": 1 },
       { "codigo": "004", "fila": 4, "columna": 1 }
+     ]
+    }
+   ]
+  },
+  {
+   "codigo": "MT1",
+   "nombre": "Materiales Mecanizado 1",
+   "seccion": "PRENSAS_MECANIZADO",
+   "tipo": "ESTANTERIA",
+   "bloques": [
+    {
+     "titulo": "Materiales Mecanizado 1",
+     "huecos": [
+      { "codigo": "MAT. MEC 001", "fila": 1, "columna": 1 },
+      { "codigo": "MAT. MEC 006", "fila": 1, "columna": 3 },
+      { "codigo": "MAT. MEC 002", "fila": 2, "columna": 1 },
+      { "codigo": "MAT. MEC 011", "fila": 2, "columna": 2 },
+      { "codigo": "MAT. MEC 007", "fila": 2, "columna": 3 },
+      { "codigo": "MAT. MEC 003", "fila": 3, "columna": 1 },
+      { "codigo": "MAT. MEC 008", "fila": 3, "columna": 3 },
+      { "codigo": "MAT. MEC 004", "fila": 4, "columna": 1 },
+      { "codigo": "MAT. MEC 012", "fila": 4, "columna": 2 },
+      { "codigo": "MAT. MEC 009", "fila": 4, "columna": 3 },
+      { "codigo": "MAT. MEC 005", "fila": 5, "columna": 1 },
+      { "codigo": "MAT. MEC 010", "fila": 5, "columna": 3 }
+     ]
+    }
+   ]
+  },
+  {
+   "codigo": "MT2",
+   "nombre": "Materiales Mecanizado 2",
+   "seccion": "PRENSAS_MECANIZADO",
+   "tipo": "ESTANTERIA",
+   "bloques": [
+    {
+     "titulo": "Materiales Mecanizado 2",
+     "huecos": [
+      { "codigo": "MAT. MEC 013", "fila": 1, "columna": 1 },
+      { "codigo": "MAT. MEC 023", "fila": 1, "columna": 2 },
+      { "codigo": "MAT. MEC 014", "fila": 2, "columna": 1 },
+      { "codigo": "MAT. MEC 024", "fila": 2, "columna": 2 },
+      { "codigo": "MAT. MEC 015", "fila": 3, "columna": 1 },
+      { "codigo": "MAT. MEC 025", "fila": 3, "columna": 2 },
+      { "codigo": "MAT. MEC 016", "fila": 4, "columna": 1 },
+      { "codigo": "MAT. MEC 026", "fila": 4, "columna": 2 },
+      { "codigo": "MAT. MEC 017", "fila": 5, "columna": 1 },
+      { "codigo": "MAT. MEC 027", "fila": 5, "columna": 2 },
+      { "codigo": "MAT. MEC 018", "fila": 6, "columna": 1 },
+      { "codigo": "MAT. MEC 028", "fila": 6, "columna": 2 },
+      { "codigo": "MAT. MEC 019", "fila": 7, "columna": 1 },
+      { "codigo": "MAT. MEC 029", "fila": 7, "columna": 2 },
+      { "codigo": "MAT. MEC 020", "fila": 8, "columna": 1 },
+      { "codigo": "MAT. MEC 030", "fila": 8, "columna": 2 },
+      { "codigo": "MAT. MEC 021", "fila": 9, "columna": 1 },
+      { "codigo": "MAT. MEC 031", "fila": 9, "columna": 2 },
+      { "codigo": "MAT. MEC 022", "fila": 10, "columna": 1 },
+      { "codigo": "MAT. MEC 032", "fila": 10, "columna": 2 }
      ]
     }
    ]

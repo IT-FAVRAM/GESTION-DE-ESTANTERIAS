@@ -5,29 +5,28 @@ namespace Wms.Servidor.Sql;
 
 public class RecogidasSql(BaseDatos bd) : IRecogidas
 {
+    private const string Ahora = "strftime('%Y-%m-%dT%H:%M:%S', 'now', 'localtime')";
+
     public Task<IReadOnlyList<Recogida>> Abiertas() => bd.Lista<Recogida>("""
-        SELECT r.Id, r.Tipo, r.Estado, e.Codigo AS Estanteria,
-               r.ArticuloCodigo AS Articulo, r.OrdenFabricacion AS Orden,
-               COALESCE(o.Nombre, r.CuentaAD) AS SolicitadaPor, r.CreadaEn
-        FROM wms.SolicitudRecogida r
-        JOIN wms.Estanteria e ON e.Id = r.EstanteriaId
-        LEFT JOIN wms.Operario o ON o.Numero = r.SolicitadaPor
+        SELECT r.Id, r.Tipo, r.Estado, r.Estanteria, r.Articulo, r.Orden,
+               COALESCE(o.Nombre, r.Usuario) AS SolicitadaPor, r.Creada AS CreadaEn
+        FROM Recogida r
+        LEFT JOIN Operario o ON o.Numero = r.Operario
         WHERE r.Estado <> 'COMPLETADA'
-        ORDER BY r.CreadaEn
+        ORDER BY r.Creada
         """);
 
     public Task Crear(PeticionRecogida peticion, Autor autor) => bd.Ejecutar("""
-        INSERT INTO wms.SolicitudRecogida (Tipo, EstanteriaId, ArticuloCodigo, OrdenFabricacion, SolicitadaPor, CuentaAD)
-        SELECT @Tipo, e.Id, @Articulo, @Orden, @OperarioNumero, @Cuenta
-        FROM wms.Estanteria e WHERE e.Codigo = @Estanteria
+        INSERT INTO Recogida (Tipo, Estanteria, Articulo, Orden, Operario, Usuario)
+        VALUES (@Tipo, @Estanteria, @Articulo, @Orden, @OperarioNumero, @Cuenta)
         """, new { peticion.Tipo, peticion.Estanteria, peticion.Articulo, peticion.Orden, autor.OperarioNumero, autor.Cuenta });
 
-    public async Task<bool> Cambiar(int id, string estado, Autor autor) => await bd.Ejecutar("""
-        UPDATE wms.SolicitudRecogida
-        SET Estado        = @estado,
-            RecibidaEn    = COALESCE(RecibidaEn, SYSDATETIME()),
-            CompletadaEn  = CASE WHEN @estado = 'COMPLETADA' THEN SYSDATETIME() END,
-            CompletadaPor = CASE WHEN @estado = 'COMPLETADA' THEN @OperarioNumero END
-        WHERE Id = @id
+    public async Task<bool> Cambiar(int id, string estado, Autor autor) => await bd.Ejecutar($"""
+        UPDATE Recogida
+        SET Estado       = @estado,
+            Recibida     = COALESCE(Recibida, {Ahora}),
+            Completada   = CASE WHEN @estado = 'COMPLETADA' THEN {Ahora} END,
+            Carretillero = CASE WHEN @estado = 'COMPLETADA' THEN @OperarioNumero END
+        WHERE Id = @id AND Estado <> 'COMPLETADA'
         """, new { id, estado, autor.OperarioNumero }) > 0;
 }
