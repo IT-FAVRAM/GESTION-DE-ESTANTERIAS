@@ -29,6 +29,7 @@ const CameraOCRScanner = React.lazy(() => import('../common/CameraOCRScanner'));
 const QRScanner = React.lazy(() => import('../common/QRScanner'));
 import RetirarArticleList from '../kiosk/RetirarArticleList';
 import RetirarCellModal from '../kiosk/RetirarCellModal';
+import RetiroHuecoModal from './RetiroHuecoModal';
 import HistoryModal from '../kiosk/HistoryModal';
 import MoverArticleList from '../kiosk/MoverArticleList';
 import MoverPresencePicker from './MoverPresencePicker';
@@ -147,6 +148,7 @@ const OperativeShelfArea: React.FC<OperativeShelfAreaProps> = ({ engine, config,
     setShowRetirarArticleList, setShowMoverArticleList, setSectionPicker, setScanMethodPickerOpen,
     scanArticleOnly,
     enableScanTray, trayItems, addToTray, removeFromTray, clearTray, ubicarTray, retirarTray, removeBatchArticle,
+    enableQrHueco, escaneo,
     requestDeliveryToSection,
   } = engine;
 
@@ -322,10 +324,18 @@ const OperativeShelfArea: React.FC<OperativeShelfAreaProps> = ({ engine, config,
     showMoverArticleList || !!reprocesosCell || showReprocesosUbicacionModal || showOFQuestion ||
     showAddShelfModal || showCameraQR || showCameraOCR || showBarcodeForm || !!traerResult;
 
+  // Carretillero: la pistola también lee el QR de los huecos. Sigue escuchando con un hueco abierto para
+  // retirar, y con "Ubicar" pulsado mientras espera el hueco (artículo ya leído y el campo de escaneo cerrado).
+  const esperandoHueco = !!enableQrHueco && action === 'ubicar' && !scannerActive && !anyModalOpen
+    && (!!scanData || batchArticles.length > 0);
   useScannerCapture({
-    active: !!enableScanTray && action === 'idle' && !anyModalOpen,
-    onScan: addToTray,
+    active: (!!enableScanTray && action === 'idle' && !anyModalOpen) || !!escaneo.retiro || esperandoHueco,
+    onScan: enableQrHueco ? escaneo.alEscanear : addToTray,
   });
+  const retiro = escaneo.retiro;
+  const itemsRetiro = retiro && retiro.shelfCode === shelfCode && !loading
+    ? (locations.find((l) => l.position === retiro.position)?.items ?? [])
+    : null;
 
   const handleSaveNota = useCallback(async (nota: string, locationId: string) => {
     try {
@@ -789,6 +799,8 @@ const OperativeShelfArea: React.FC<OperativeShelfAreaProps> = ({ engine, config,
           urgentAlerts={urgentAlerts}
         />
       )}
+
+      <RetiroHuecoModal hueco={retiro} items={itemsRetiro} procesando={escaneo.procesando} onClose={escaneo.cerrarRetiro} />
 
       <RetirarCellModal
         open={showRetirarCellModal}

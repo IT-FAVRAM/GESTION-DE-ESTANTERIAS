@@ -39,6 +39,8 @@ import type { RoleOperativeConfig } from '../lib/operative/operativeConfig';
 import type { AdditionalShelfPosition } from '../components/operative/AddShelfPositionModal';
 import type { RetirarItem } from '../components/kiosk/RetirarArticleList';
 import type { ScanMethod, ParsedScan } from '../lib/types/scan';
+import { useEscaneoCarretillero } from './useEscaneoCarretillero';
+import { pareceCodigoHueco } from '../lib/scan/codigoHueco';
 
 export type OperativeAction =
   | 'idle'
@@ -99,6 +101,11 @@ export interface UseOperativeShelfParams {
    * superadmins (lo decide el chrome con `canUseScanTray`). Ver PLAN_ESCANEO_ATAJOS.md §7.
    */
   enableScanTray?: boolean;
+  /**
+   * QR de los huecos con la pistola (ubicar escaneando el hueco, retirar escaneando el hueco).
+   * Solo CARRETILLERO (ver `canUseQrHueco` y documentacion/funcional/escaneo-carretillero.md).
+   */
+  enableQrHueco?: boolean;
 }
 
 /**
@@ -147,6 +154,7 @@ export function useOperativeShelf({
   operarioId,
   displayName,
   enableScanTray = false,
+  enableQrHueco = false,
 }: UseOperativeShelfParams) {
   const shelf = useShelf(shelfCode);
   const { locations, loading, shelfDef, ubicar, ubicarMulti, retirar, retirarDeUbicacion, mover, findArticle, validateShelfAccess, takeLastError, totalArticles, totalOccupied, totalEmpty } = shelf;
@@ -547,6 +555,52 @@ export function useOperativeShelf({
     setTrayItems([]);
     clearScanTrayStorage();
   }, [clearScanTrayStorage]);
+
+  // QR de los huecos (solo carretillero): lo pendiente es el lote de "Ubicar" o, en reposo, la bandeja.
+  // Al terminar de colocar se mira la acción ACTUAL (refs): si el usuario canceló a mitad, no se resucita el lote.
+  const accionActual = useRef(action);
+  accionActual.current = action;
+  const loteActivo = useRef(batchMode);
+  loteActivo.current = batchMode;
+  const escaneo = useEscaneoCarretillero({
+    activo: enableQrHueco,
+    ubicando: action === 'ubicar',
+    operario: { operarioId, operarioName: displayName },
+    pendientes: action === 'ubicar'
+      ? (batchMode ? batchArticles : scanData ? [scanData] : [])
+      : trayItems.map(({ articleCode, orderFab }) => ({ articleCode, orderFab })),
+    guardarArticulo: (raw, art) => {
+      if (action !== 'ubicar') return addToTray(raw);
+      // Con "Ubicar" pulsado, otro artículo convierte la operación en lote.
+      const lote: ScanData[] = batchMode ? batchArticles : scanData ? [scanData] : [];
+      if (lote.some((a) => a.articleCode === art.articleCode && a.orderFab === art.orderFab)) {
+        return showToast('info', `${art.articleCode} ya está en el lote`);
+      }
+      setPendingReubicarFrom(null);
+      setScanData(null);
+      setBatchMode(true);
+      setBatchMethod('manual');
+      setBatchArticles([...lote, art]);
+      showToast('success', `${art.articleCode} añadido (${lote.length + 1} en lote): escanea el hueco`);
+    },
+    fijarPendientes: (quedan) => {
+      if (accionActual.current !== 'ubicar') {
+        setTrayItems(quedan.map(({ articleCode, orderFab }) => ({ articleCode, orderFab })));
+        if (quedan.length === 0) clearScanTrayStorage();
+      } else if (quedan.length === 0) {
+        resetFlow();
+        clearBatchStorage();
+      } else if (loteActivo.current) {
+        setBatchArticles(quedan);
+      }
+    },
+    estaEnHueco: (art, hueco) => (hueco.shelfCode !== shelfCode || loading ? null
+      : (locations.find((l) => l.position === hueco.position)?.items ?? [])
+        .some((it) => it.articleCode === art.articleCode
+          && canonicalOrderFab(it.orderFab) === canonicalOrderFab(art.orderFab))),
+    irAEstanteria: (code) => { if (code !== shelfCode) setShelfCode?.(code); },
+    avisar: showToast,
+  });
 
   /**
    * UBICAR desde la bandeja: SIEMPRE disponible para todos los artículos (los ya
@@ -1220,6 +1274,18 @@ export function useOperativeShelf({
 
   // ── Scan ──────────────────────────────────────────────────────────────────
   const handleScan = async (result: ScanParseResult) => {
+    // Con "Ubicar" pulsado, el QR de un hueco cierra la operación (solo carretillero).
+    // En cualquier otro modo (retirar, mover, traer...) el QR de un hueco no hace nada: solo avisa.
+    if (enableQrHueco && 'rawInput' in result && pareceCodigoHueco(result.rawInput)) {
+      if (action !== 'ubicar') {
+        showToast('error', 'El QR del hueco solo sirve en reposo o con "Ubicar" pulsado.', 4000);
+        setScannerActive(true);
+        return;
+      }
+      setScannerActive(false);
+      void escaneo.alEscanear(result.rawInput);
+      return;
+    }
     if (!result.success) {
       showToast('error', 'error' in result ? result.error : 'Error de escaneo');
       setScannerActive(true);
@@ -2000,7 +2066,9 @@ export function useOperativeShelf({
     locations, loading, shelfDef, shelfCode,
     totalArticles, totalOccupied, totalEmpty,
     // estado
-    action, scanData, selectedPositions, scannerActive, processing, feedback, dismissFeedback,
+    action, scanData, selectedPositions, scannerActive, feedback, dismissFeedback,
+    // Mientras el escaneo del carretillero ubica o retira, la pantalla se bloquea igual que en cualquier operación.
+    processing: processing || escaneo.procesando,
     selectedCell, setSelectedCell,
     confirmModal, setConfirmModal,
     scanMethodPickerOpen, pendingAction,
@@ -2010,8 +2078,8 @@ export function useOperativeShelf({
     batchMode, batchArticles, batchMethod, batchProcessedCount,
     // subcontratación
     subcontratacionMode, beginSubcontratacion, handleSubcontratacionResult, cancelSubcontratacion,
-    // bandeja de escaneo (scan-first)
-    enableScanTray, trayItems,
+    // bandeja de escaneo (scan-first) y QR de los huecos (carretillero)
+    enableScanTray, trayItems, enableQrHueco, escaneo,
     additionalShelfPositions, showAddShelfModal, setShowAddShelfModal,
     showRetirarArticleList, showRetirarCellModal, retirarCellPosition, retirarCellItems,
     pendingRetirarQueue, finalizeRetirarQueue,

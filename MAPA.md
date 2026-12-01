@@ -74,7 +74,7 @@ exportadas en `src/index.ts`.
 | Producción | `src/production.ts` |
 | Fotos de ubicaciones | `src/photos.ts` |
 | Normalización de OF | `src/ofNormalize.ts` |
-| Inicialización de Firebase Admin y credenciales | `src/firebaseAdmin.ts` (busca `serviceAccount.json`) |
+| Inicialización de Firebase Admin y credenciales | `src/firebaseAdmin.ts` (en un PC, la clave por `GOOGLE_APPLICATION_CREDENTIALS`, guardada en `C:\--CREDENCIALES APPS--\WMS\`) |
 | Scripts de mantenimiento (informes, dispositivos, verificación) | `src/scripts/` (`generate_report.ts`, `list_devices.ts`, `verify_deployment.ts`; se compilan con el servidor) |
 | Tests de reglas y contratos (`.cjs`) | `tests/` |
 

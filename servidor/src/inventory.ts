@@ -670,10 +670,12 @@ export const shelfOperate = callable.https.onCall(async (data: any, context: any
     if (!articleCode || !position) {
       throw new functions.https.HttpsError('invalid-argument', 'Datos incompletos para retirar de ubicacion.');
     }
-    const locRef = db.collection('shelves').doc(shelfCode).collection('locations').doc(position);
+    // Hueco físico (PRE 014-046 vive en MEC), como en `ubicar`.
+    const physShelf = physicalShelfFor(shelfCode, position);
+    const locRef = db.collection('shelves').doc(physShelf).collection('locations').doc(position);
     const aggregateKey = `${normalize(articleCode)}__${normalize(orderFab)}`;
     const aggregateRef = db.collection('itemAggregates').doc(aggregateKey);
-    const twinLocRef = twinLocRefFor(db, shelfCode, position);
+    const twinLocRef = twinLocRefFor(db, physShelf, position);
 
     await db.runTransaction(async (tx) => {
       // All reads must come before writes in a Firestore transaction
@@ -719,7 +721,7 @@ export const shelfOperate = callable.https.onCall(async (data: any, context: any
         tx.set(aggregateRef, { activePresenceIds: newActiveIds, totalActivePresences: newActiveIds.length, totalPlacements: aggregate.totalPlacements, updatedAt: now }, { merge: true });
       }
 
-      writeHistory(tx, { action: 'RETIRAR_DE_UBICACION', articleCode, orderFab, fromLocation: `${shelfCode}-${position}`, toLocation: null, shelfCode, operarioId, operarioName });
+      writeHistory(tx, { action: 'RETIRAR_DE_UBICACION', articleCode, orderFab, fromLocation: `${physShelf}-${position}`, toLocation: null, shelfCode, operarioId, operarioName });
     });
     console.log(`[shelfOperate] retirarDeUbicacion SUCCESS: ${articleCode} ${orderFab} from ${shelfCode}-${position}`);
 
@@ -954,12 +956,17 @@ export const shelfOperate = callable.https.onCall(async (data: any, context: any
         const locRef = db.collection('shelves').doc(srcShelf).collection('locations').doc(position);
         return { presence, locationId, position, locRef, srcShelf };
       });
-      const newLocData = newPositions.map((position: string, index: number) => ({
-        position,
-        locationId: `${toShelfCode}-${position}`,
-        locRef: db.collection('shelves').doc(toShelfCode).collection('locations').doc(position),
-        presence: activePresences[index],
-      }));
+      // Destino en su colección física (PRE 014-046 vive en MEC), como en `ubicar`:
+      // si no, se crean docs huérfanos que la pantalla no pinta.
+      const newLocData = newPositions.map((position: string, index: number) => {
+        const destShelf = physicalShelfFor(toShelfCode, position);
+        return {
+          position,
+          locationId: `${destShelf}-${position}`,
+          locRef: db.collection('shelves').doc(destShelf).collection('locations').doc(position),
+          presence: activePresences[index],
+        };
+      });
 
       const refByPath = new Map<string, any>();
       refByPath.set(aggregateRef.path, aggregateRef);
@@ -983,13 +990,13 @@ export const shelfOperate = callable.https.onCall(async (data: any, context: any
       const oldLocationIds: string[] = [];
       const newLocationIds: string[] = [];
 
-      // Capture preserved fields (unitCost/quantity) from the source location items
-      const preservedFieldsR = new Map<string, { unitCost?: number; quantity?: number }>();
+      // La pieza se copia entera desde el origen (subcontratación, coste, cantidad...), como en `mover`.
+      const preservedFieldsR = new Map<string, Record<string, unknown>>();
       for (const { presence, locRef } of oldLocData) {
         const locSnap = snapByPath.get(locRef.path);
         if (locSnap?.exists) {
           const srcItem = (locSnap.data()?.items || []).find((i: any) => samePresence(i, presence.data.presenceId, articleCode, orderFab));
-          if (srcItem) preservedFieldsR.set(presence.ref.id, { unitCost: srcItem.unitCost, quantity: srcItem.quantity });
+          if (srcItem) preservedFieldsR.set(presence.ref.id, { ...srcItem });
         }
       }
 
@@ -1026,10 +1033,11 @@ export const shelfOperate = callable.https.onCall(async (data: any, context: any
           currentItems = pendingItemsByPath.get(locRef.path)!;
         }
 
-        const pfR = preservedFieldsR.get(presence.ref.id) ?? {};
-        const movedItem: Record<string, unknown> = { presenceId: presence.data.presenceId, articleCode, orderFab, locatedBy: operarioId, locatedByName: operarioName, locatedAt: now };
-        if (pfR.unitCost !== undefined) movedItem.unitCost = pfR.unitCost;
-        if (pfR.quantity !== undefined) movedItem.quantity = pfR.quantity;
+        const movedItem: Record<string, unknown> = {
+          ...(preservedFieldsR.get(presence.ref.id) ?? {}),
+          presenceId: presence.data.presenceId, articleCode, orderFab,
+          locatedBy: operarioId, locatedByName: operarioName, locatedAt: now,
+        };
         
         const newItems = [...currentItems, movedItem];
         pendingItemsByPath.set(locRef.path, newItems);
