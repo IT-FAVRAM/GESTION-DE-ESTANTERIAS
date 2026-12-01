@@ -22,17 +22,17 @@ public class ServicioRecogidas(IRecogidas recogidas, IFabrica fabrica, Acceso ac
             Articulo = Vacio(peticion.Articulo?.ToUpperInvariant()),
             Orden = Vacio(Etiqueta.OrdenCanonica(peticion.Orden)),
         };
-        await recogidas.Crear(limpia, await acceso.AutorDe(sesion, peticion.OperarioNumero));
+        await recogidas.Crear(limpia, await acceso.AutorDe(sesion, limpia.Orden));
     }
 
     /// <summary>Marca una solicitud como recibida o completada. Solo carretilleros y administración.</summary>
-    public async Task Cambiar(ClaimsPrincipal usuario, int id, string estado, int? operarioNumero)
+    public async Task Cambiar(ClaimsPrincipal usuario, int id, string estado)
     {
         var sesion = await acceso.SesionDe(usuario);
         if (!sesion.AtiendeRecogidas)
             throw ErrorNegocio.Prohibido("Solo los carretilleros pueden atender solicitudes.");
 
-        if (!await recogidas.Cambiar(id, estado, await acceso.AutorDe(sesion, operarioNumero)))
+        if (!await recogidas.Cambiar(id, estado, await acceso.AutorDe(sesion, null)))
             throw ErrorNegocio.NoExiste("La solicitud no existe.");
     }
 

@@ -23,6 +23,12 @@ public class InicioBaseDatos(BaseDatos bd, CatalogoFabrica catalogo, ILogger<Ini
             throw new InvalidOperationException("fabrica.json no tiene huecos: no se arranca para no desactivar la fábrica.");
         Directory.CreateDirectory(Path.GetDirectoryName(bd.Ruta)!);
         await bd.ActivarWal();
+
+        // Una base del esquema anterior (operario numérico) no se migra sola: mejor parar que fallar a medias.
+        var antiguo = await bd.Uno<int>("SELECT COUNT(*) FROM pragma_table_info('Stock') WHERE name = 'Operario' AND type = 'INTEGER'");
+        if (antiguo > 0)
+            throw new InvalidOperationException("La base wms.db es de un esquema anterior: haz copia (VACUUM INTO) y migra o bórrala.");
+
         using var lector = new StreamReader(typeof(InicioBaseDatos).Assembly
             .GetManifestResourceStream("Wms.Servidor.Sql.Esquema.sql")!);
         await bd.Ejecutar(await lector.ReadToEndAsync(cancelacion));

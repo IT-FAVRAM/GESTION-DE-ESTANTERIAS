@@ -26,8 +26,3 @@ public record Hueco
     public bool EsRevision { get; init; }
 }
 
-public record Operario
-{
-    public int Numero { get; init; }
-    public string Nombre { get; init; } = "";
-}

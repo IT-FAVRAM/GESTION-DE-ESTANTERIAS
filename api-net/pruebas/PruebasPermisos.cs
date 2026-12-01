@@ -1,3 +1,4 @@
+using Wms.Servidor.Datos;
 using Wms.Compartido;
 using Wms.Servidor.Seguridad;
 
@@ -37,7 +38,7 @@ public class PruebasPermisos
     [Fact]
     public async Task Ubicar_fuera_de_la_seccion_propia_se_rechaza()
     {
-        var peticion = new PeticionUbicar { UbicacionId = _e.Hueco("PIN 001"), Articulo = "A1", OperarioNumero = 101 };
+        var peticion = new PeticionUbicar { UbicacionId = _e.Hueco("PIN 001"), Articulo = "A1" };
 
         var error = await Assert.ThrowsAsync<ErrorNegocio>(
             () => _e.Inventario.Ubicar(Escenario.Usuario("KioskoSoldadura"), peticion));
@@ -46,16 +47,26 @@ public class PruebasPermisos
         Assert.Empty(_e.Almacen.Existencias);
     }
 
-    [Theory]
-    [InlineData(null)]
-    [InlineData(999)]
-    public async Task En_kiosko_hace_falta_un_numero_de_operario_valido(int? numero)
+    [Fact]
+    public async Task El_operario_sale_de_los_fichajes_de_Solmicro_sin_teclearlo()
     {
-        var peticion = new PeticionUbicar { UbicacionId = _e.Hueco("SOL 020"), Articulo = "A1", OperarioNumero = numero };
+        _e.Almacen.Trabajadores["OF26-00001"] = new Trabajador { Operario = "007" };
+        var peticion = new PeticionUbicar { UbicacionId = _e.Hueco("SOL 020"), Articulo = "A1", Orden = "OF26-00001" };
 
-        var error = await Assert.ThrowsAsync<ErrorNegocio>(
-            () => _e.Inventario.Ubicar(Escenario.Usuario("KioskoSoldadura"), peticion));
+        await _e.Inventario.Ubicar(Escenario.Usuario("KioskoSoldadura"), peticion);
 
-        Assert.Equal(400, error.Estado);
+        var movimiento = Assert.Single(_e.Almacen.Movimientos);
+        Assert.Equal("007", movimiento.Operario);
+        Assert.False(movimiento.OperarioAproximado);
+    }
+
+    [Fact]
+    public async Task Sin_fichaje_la_operacion_se_hace_igual_y_queda_sin_operario()
+    {
+        var peticion = new PeticionUbicar { UbicacionId = _e.Hueco("SOL 020"), Articulo = "A1", Orden = "OF26-99999" };
+
+        await _e.Inventario.Ubicar(Escenario.Usuario("KioskoSoldadura"), peticion);
+
+        Assert.Null(Assert.Single(_e.Almacen.Movimientos).Operario);
     }
 }

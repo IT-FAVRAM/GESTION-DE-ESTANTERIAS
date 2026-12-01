@@ -15,6 +15,7 @@ public static class RegistroMemoria
         servicios.AddSingleton(almacen);
         servicios.AddSingleton<IFabrica, FabricaMemoria>();
         servicios.AddSingleton<IInventario, InventarioMemoria>();
+        servicios.AddSingleton<ITrabajo, TrabajoMemoria>();
         servicios.AddSingleton<IRecogidas, RecogidasMemoria>();
         servicios.AddSingleton<IAlertas, AlertasMemoria>();
         servicios.AddSingleton<ISuministros, SuministrosMemoria>();

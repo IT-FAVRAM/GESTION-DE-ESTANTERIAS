@@ -18,7 +18,6 @@ public class Escenario
     public Escenario()
     {
         CargaFabrica.Cargar(Almacen, Path.Combine(AppContext.BaseDirectory, "fabrica.json"));
-        Almacen.Operarios.Add(new Operario { Numero = 101, Nombre = "Ana" });
         Almacen.GruposSeccion.Add(new GrupoSeccion { GrupoAD = "KioskoSoldadura", SeccionCodigo = "SOLDADURA" });
         Almacen.GruposSeccion.Add(new GrupoSeccion { GrupoAD = "Calidad", SeccionCodigo = "CALIDAD" });
 
@@ -31,7 +30,7 @@ public class Escenario
         }).Build();
 
         var fabrica = new FabricaMemoria(Almacen);
-        Acceso = new Acceso(new GruposAd(configuracion), fabrica);
+        Acceso = new Acceso(new GruposAd(configuracion), fabrica, new TrabajoMemoria(Almacen));
         Inventario = new ServicioInventario(new InventarioMemoria(Almacen), fabrica, Acceso);
     }
 

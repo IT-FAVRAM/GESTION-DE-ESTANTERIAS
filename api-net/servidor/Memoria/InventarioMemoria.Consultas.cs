@@ -40,7 +40,8 @@ public partial class InventarioMemoria
             Orden = existencia.Orden,
             Origen = origen is null ? null : almacen.NombreHueco(origen.Value),
             Destino = destino is null ? null : almacen.NombreHueco(destino.Value),
-            Operario = almacen.NombreOperario(autor.OperarioNumero),
+            Operario = autor.Operario,
+            OperarioAproximado = autor.Aproximado,
             Cuenta = autor.Cuenta,
         });
 

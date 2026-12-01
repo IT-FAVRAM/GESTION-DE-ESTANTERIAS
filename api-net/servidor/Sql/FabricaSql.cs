@@ -27,7 +27,4 @@ public class FabricaSql(BaseDatos bd, CatalogoFabrica catalogo) : IFabrica
 
     public Task<IReadOnlyList<GrupoSeccion>> GruposSeccion() =>
         bd.Lista<GrupoSeccion>("SELECT GrupoAD, Seccion AS SeccionCodigo FROM Permiso");
-
-    public Task<Operario?> Operario(int numero) => bd.Uno<Operario>(
-        "SELECT Numero, Nombre FROM Operario WHERE Numero = @numero AND Activo = 1", new { numero });
 }

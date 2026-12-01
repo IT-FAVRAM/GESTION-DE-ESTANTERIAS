@@ -2,8 +2,11 @@ using Wms.Compartido;
 
 namespace Wms.Servidor.Datos;
 
-/// <summary>Quién hace una operación: la cuenta de Windows y, en kiosko, el operario.</summary>
-public record Autor(string Cuenta, int? OperarioNumero);
+/// <summary>
+/// Quién hace una operación: la cuenta de Windows y el operario que Solmicro dice que trabaja la OF
+/// (null si no consta; Aproximado si es el último que fichó y no hay ningún fichaje abierto).
+/// </summary>
+public record Autor(string Cuenta, string? Operario = null, bool Aproximado = false);
 
 /// <summary>Lo que el servidor necesita saber de un hueco para validar una operación.</summary>
 public record HuecoDetalle
@@ -28,5 +31,4 @@ public interface IFabrica
     Task<IReadOnlyList<Hueco>> Huecos(string estanteria);
     Task<HuecoDetalle?> Hueco(int id);
     Task<IReadOnlyList<GrupoSeccion>> GruposSeccion();
-    Task<Operario?> Operario(int numero);
 }

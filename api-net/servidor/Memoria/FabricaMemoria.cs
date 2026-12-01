@@ -32,12 +32,6 @@ public class FabricaMemoria(AlmacenMemoria almacen) : IFabrica
         }
     }
 
-    public Task<Operario?> Operario(int numero)
-    {
-        lock (almacen.Cerrojo)
-            return Task.FromResult(almacen.Operarios.FirstOrDefault(o => o.Numero == numero));
-    }
-
     private Task<IReadOnlyList<T>> Leer<T>(Func<IEnumerable<T>> consulta)
     {
         lock (almacen.Cerrojo)

@@ -7,20 +7,17 @@ public record PeticionUbicar
     public string Orden { get; init; } = "";
     public int? Cantidad { get; init; }
     public decimal? CosteUnitario { get; init; }
-    public int? OperarioNumero { get; init; }
 }
 
 public record PeticionRetirar
 {
     public int ExistenciaId { get; init; }
-    public int? OperarioNumero { get; init; }
 }
 
 public record PeticionMover
 {
     public int ExistenciaId { get; init; }
     public int DestinoId { get; init; }
-    public int? OperarioNumero { get; init; }
 }
 
 public record PeticionRecogida
@@ -29,7 +26,6 @@ public record PeticionRecogida
     public string Estanteria { get; init; } = "";
     public string? Articulo { get; init; }
     public string? Orden { get; init; }
-    public int? OperarioNumero { get; init; }
 }
 
 public record PeticionAlerta

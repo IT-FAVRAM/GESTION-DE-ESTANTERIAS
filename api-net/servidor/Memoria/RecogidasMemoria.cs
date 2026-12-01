@@ -23,7 +23,7 @@ public class RecogidasMemoria(AlmacenMemoria almacen) : IRecogidas
                 Estanteria = peticion.Estanteria,
                 Articulo = peticion.Articulo,
                 Orden = peticion.Orden,
-                SolicitadaPor = almacen.NombreOperario(autor.OperarioNumero) ?? autor.Cuenta,
+                SolicitadaPor = autor.Operario ?? autor.Cuenta,
                 CreadaEn = DateTime.Now,
             });
         return Task.CompletedTask;

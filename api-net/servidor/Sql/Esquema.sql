@@ -26,7 +26,8 @@ CREATE TABLE IF NOT EXISTS Stock (
     Orden       TEXT    NOT NULL DEFAULT '' CHECK (length(Orden) <= 20),
     Cantidad    INTEGER CHECK (Cantidad > 0),
     Coste       REAL    CHECK (Coste >= 0),
-    Operario    INTEGER,
+    Operario    TEXT,                       -- número de operario de Solmicro (IDOperario)
+    OperarioAprox INTEGER NOT NULL DEFAULT 0 CHECK (OperarioAprox IN (0, 1)),
     Usuario     TEXT    NOT NULL,
     Fecha       TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%S', 'now', 'localtime'))
 ) STRICT;
@@ -42,7 +43,8 @@ CREATE TABLE IF NOT EXISTS Movimiento (
     Orden    TEXT    NOT NULL DEFAULT '',
     Origen   INTEGER REFERENCES Ubicacion (Id),
     Destino  INTEGER REFERENCES Ubicacion (Id),
-    Operario INTEGER,
+    Operario TEXT,
+    OperarioAprox INTEGER NOT NULL DEFAULT 0 CHECK (OperarioAprox IN (0, 1)),
     Usuario  TEXT    NOT NULL,
     CHECK ((Tipo = 'UBICAR'  AND Origen IS NULL     AND Destino IS NOT NULL) OR
            (Tipo = 'RETIRAR' AND Origen IS NOT NULL AND Destino IS NULL) OR
@@ -61,12 +63,6 @@ CREATE TABLE IF NOT EXISTS Permiso (
     PRIMARY KEY (GrupoAD, Seccion)
 ) STRICT;
 
--- Operarios del kiosko (número y nombre, nada más).
-CREATE TABLE IF NOT EXISTS Operario (
-    Numero INTEGER PRIMARY KEY,
-    Nombre TEXT    NOT NULL,
-    Activo INTEGER NOT NULL DEFAULT 1 CHECK (Activo IN (0, 1))
-) STRICT;
 
 -- Avisos al carretillero, alertas urgentes y suministros de soldadura.
 CREATE TABLE IF NOT EXISTS Recogida (
@@ -76,11 +72,12 @@ CREATE TABLE IF NOT EXISTS Recogida (
     Estanteria   TEXT    NOT NULL CHECK (length(Estanteria) <= 10),
     Articulo     TEXT    CHECK (length(Articulo) <= 40),
     Orden        TEXT    CHECK (length(Orden) <= 20),
-    Operario     INTEGER,
-    Carretillero INTEGER,
+    Operario     TEXT,                       -- operario de la OF (Solmicro), no el autor: el autor es Usuario
     Usuario      TEXT    NOT NULL,
     Creada       TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%S', 'now', 'localtime')),
+    RecibidaPor  TEXT,
     Recibida     TEXT,
+    CompletadaPor TEXT,
     Completada   TEXT
 ) STRICT;
 
@@ -105,3 +102,18 @@ CREATE TABLE IF NOT EXISTS Suministro (
     Usuario     TEXT NOT NULL,
     Creado      TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%S', 'now', 'localtime'))
 ) STRICT;
+
+-- Copia local de los fichajes de Solmicro (tbOFControl) de las OF que están en las estanterías.
+-- Id es el del fichaje en Solmicro. Fin vacío = fichaje abierto. Solo se lee de Solmicro, nunca se escribe.
+CREATE TABLE IF NOT EXISTS Trabajo (
+    Id        INTEGER PRIMARY KEY,
+    Orden     TEXT NOT NULL,
+    Secuencia INTEGER NOT NULL,
+    Centro    TEXT NOT NULL,
+    Operacion TEXT NOT NULL,
+    Operario  TEXT NOT NULL,
+    Inicio    TEXT NOT NULL,
+    Fin       TEXT,
+    Leido     TEXT NOT NULL
+) STRICT;
+CREATE INDEX IF NOT EXISTS IX_Trabajo_Orden ON Trabajo (Orden, Inicio);

@@ -18,9 +18,6 @@ public static class DatosDePrueba
 
     public static void Cargar(AlmacenMemoria almacen, string grupoDesarrollo)
     {
-        almacen.Operarios.Add(new Operario { Numero = 101, Nombre = "Operario de prueba" });
-        almacen.Operarios.Add(new Operario { Numero = 202, Nombre = "Carretillero de prueba" });
-
         // En desarrollo, el grupo indicado puede operar en todas las secciones.
         foreach (var seccion in almacen.Estanterias.Select(e => e.SeccionCodigo).Distinct())
             almacen.GruposSeccion.Add(new GrupoSeccion { GrupoAD = grupoDesarrollo, SeccionCodigo = seccion });
@@ -32,7 +29,7 @@ public static class DatosDePrueba
                 UbicacionId = almacen.Huecos.First(h => h.Nombre == hueco).Hueco.Id,
                 Articulo = articulo,
                 Orden = orden,
-                Operario = "Operario de prueba",
+                Operario = "007",
                 UbicadoEn = DateTime.Now.AddHours(-3),
             });
     }

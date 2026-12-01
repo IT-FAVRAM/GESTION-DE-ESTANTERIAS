@@ -12,9 +12,9 @@ public static class RutasRecogidas
 
         rutas.MapGet("/", (IRecogidas recogidas) => recogidas.Abiertas());
         rutas.MapPost("/", (PeticionRecogida p, ClaimsPrincipal u, ServicioRecogidas s) => s.Solicitar(u, p));
-        rutas.MapPost("/{id:int}/recibida", (int id, int? operario, ClaimsPrincipal u, ServicioRecogidas s) =>
-            s.Cambiar(u, id, EstadosRecogida.Recibida, operario));
-        rutas.MapPost("/{id:int}/completada", (int id, int? operario, ClaimsPrincipal u, ServicioRecogidas s) =>
-            s.Cambiar(u, id, EstadosRecogida.Completada, operario));
+        rutas.MapPost("/{id:int}/recibida", (int id, ClaimsPrincipal u, ServicioRecogidas s) =>
+            s.Cambiar(u, id, EstadosRecogida.Recibida));
+        rutas.MapPost("/{id:int}/completada", (int id, ClaimsPrincipal u, ServicioRecogidas s) =>
+            s.Cambiar(u, id, EstadosRecogida.Completada));
     }
 }

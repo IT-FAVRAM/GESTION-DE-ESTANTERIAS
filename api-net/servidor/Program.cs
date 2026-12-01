@@ -22,6 +22,7 @@ app.UseAuthorization();
 
 app.MapRutasSesion();
 app.MapRutasInventario();
+app.MapRutasPosiblesRetiradas();
 app.MapRutasRecogidas();
 app.MapRutasAlertas();
 app.MapRutasSuministros();

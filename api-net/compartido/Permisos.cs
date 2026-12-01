@@ -9,7 +9,7 @@ public static class Permisos
     public const string Calidad = "Calidad";
     public const string Administrar = "Administrar";
 
-    /// <summary>Cuenta compartida de un kiosko: cada operación exige el número de operario.</summary>
+    /// <summary>Cuenta compartida de un kiosko: el operario de cada operación sale de los fichajes de Solmicro.</summary>
     public const string Kiosko = "Kiosko";
 
     public static readonly string[] Todos = [Lectura, Operar, Carretillero, Calidad, Administrar, Kiosko];

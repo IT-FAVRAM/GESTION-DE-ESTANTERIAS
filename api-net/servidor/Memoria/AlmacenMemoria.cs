@@ -23,17 +23,16 @@ public class AlmacenMemoria
     public List<Estanteria> Estanterias { get; } = [];
     public List<HuecoMemoria> Huecos { get; } = [];
     public List<GrupoSeccion> GruposSeccion { get; } = [];
-    public List<Operario> Operarios { get; } = [];
     public List<Existencia> Existencias { get; } = [];
     public List<Movimiento> Movimientos { get; } = [];
     public List<Recogida> Recogidas { get; } = [];
     public List<Alerta> Alertas { get; } = [];
     public List<Suministro> Suministros { get; } = [];
 
-    public int NuevoId() => ++_ultimoId;
+    /// <summary>Quién trabaja cada OF según Solmicro (en desarrollo y pruebas, inventado).</summary>
+    public Dictionary<string, Trabajador> Trabajadores { get; } = [];
 
-    public string? NombreOperario(int? numero) =>
-        Operarios.FirstOrDefault(o => o.Numero == numero)?.Nombre;
+    public int NuevoId() => ++_ultimoId;
 
     public string NombreHueco(int id) => Huecos.First(h => h.Hueco.Id == id).Nombre;
 }

@@ -4,10 +4,9 @@ public static class ConsultasInventario
 {
     /// <summary>Le falta el WHERE, que añade quien la usa.</summary>
     public const string Existencias = """
-        SELECT s.Id, s.UbicacionId, s.Articulo, s.Orden, s.Cantidad, s.Coste AS CosteUnitario,
-               o.Nombre AS Operario, s.Fecha AS UbicadoEn
-        FROM Stock s
-        LEFT JOIN Operario o ON o.Numero = s.Operario
+        SELECT Id, UbicacionId, Articulo, Orden, Cantidad, Coste AS CosteUnitario,
+               Operario, OperarioAprox AS OperarioAproximado, Fecha AS UbicadoEn
+        FROM Stock
 
         """;
 
@@ -25,11 +24,10 @@ public static class ConsultasInventario
         SELECT m.Fecha, m.Tipo, m.Articulo, m.Orden,
                uo.Estanteria || ' ' || uo.Codigo AS Origen,
                ud.Estanteria || ' ' || ud.Codigo AS Destino,
-               o.Nombre AS Operario, m.Usuario AS Cuenta
+               m.Operario, m.OperarioAprox AS OperarioAproximado, m.Usuario AS Cuenta
         FROM Movimiento m
         LEFT JOIN Ubicacion uo ON uo.Id = m.Origen
         LEFT JOIN Ubicacion ud ON ud.Id = m.Destino
-        LEFT JOIN Operario  o  ON o.Numero = m.Operario
         ORDER BY m.Id DESC
         LIMIT @cuantos
         """;

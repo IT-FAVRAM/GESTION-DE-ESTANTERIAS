@@ -12,22 +12,22 @@ public class ServicioInventario(IInventario inventario, IFabrica fabrica, Acceso
     {
         var hueco = await Hueco(peticion.UbicacionId);
         var sesion = await acceso.ExigirSeccion(usuario, hueco.SeccionCodigo);
-        var autor = await acceso.AutorDe(sesion, peticion.OperarioNumero);
+        var valida = ValidacionUbicar.Revisar(peticion, hueco);
 
-        await inventario.Ubicar(ValidacionUbicar.Revisar(peticion, hueco), autor);
+        await inventario.Ubicar(valida, await acceso.AutorDe(sesion, valida.Orden));
     }
 
     public async Task Retirar(ClaimsPrincipal usuario, PeticionRetirar peticion)
     {
-        var origen = await HuecoDe(peticion.ExistenciaId);
+        var (existencia, origen) = await ExistenciaYHueco(peticion.ExistenciaId);
         var sesion = await acceso.ExigirSeccion(usuario, origen.SeccionCodigo);
 
-        await inventario.Retirar(peticion.ExistenciaId, await acceso.AutorDe(sesion, peticion.OperarioNumero));
+        await inventario.Retirar(existencia.Id, await acceso.AutorDe(sesion, existencia.Orden));
     }
 
     public async Task Mover(ClaimsPrincipal usuario, PeticionMover peticion)
     {
-        var origen = await HuecoDe(peticion.ExistenciaId);
+        var (existencia, origen) = await ExistenciaYHueco(peticion.ExistenciaId);
         var destino = await Hueco(peticion.DestinoId);
         await acceso.ExigirSeccion(usuario, origen.SeccionCodigo);
         var sesion = await acceso.ExigirSeccion(usuario, destino.SeccionCodigo);
@@ -37,16 +37,16 @@ public class ServicioInventario(IInventario inventario, IFabrica fabrica, Acceso
         if (origen.EsReproceso != destino.EsReproceso)
             throw ErrorNegocio.Invalido("No se puede mover entre un hueco de reproceso y uno normal: retira y ubica de nuevo.");
 
-        await inventario.Mover(peticion.ExistenciaId, destino.Id, await acceso.AutorDe(sesion, peticion.OperarioNumero));
+        await inventario.Mover(existencia.Id, destino.Id, await acceso.AutorDe(sesion, existencia.Orden));
     }
 
     private async Task<HuecoDetalle> Hueco(int id) =>
         await fabrica.Hueco(id) ?? throw ErrorNegocio.NoExiste("El hueco no existe.");
 
-    private async Task<HuecoDetalle> HuecoDe(int existenciaId)
+    private async Task<(Existencia, HuecoDetalle)> ExistenciaYHueco(int existenciaId)
     {
         var existencia = await inventario.Existencia(existenciaId)
             ?? throw ErrorNegocio.NoExiste("El artículo ya no está en ese hueco.");
-        return await Hueco(existencia.UbicacionId);
+        return (existencia, await Hueco(existencia.UbicacionId));
     }
 }

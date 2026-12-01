@@ -5,7 +5,7 @@ using Wms.Servidor.Datos;
 namespace Wms.Servidor.Seguridad;
 
 /// <summary>Decide en qué secciones puede operar cada usuario y quién firma cada operación.</summary>
-public class Acceso(GruposAd grupos, IFabrica fabrica)
+public class Acceso(GruposAd grupos, IFabrica fabrica, ITrabajo trabajo)
 {
     public async Task<Sesion> SesionDe(ClaimsPrincipal usuario)
     {
@@ -21,16 +21,11 @@ public class Acceso(GruposAd grupos, IFabrica fabrica)
             : throw ErrorNegocio.Prohibido("No tienes permiso para operar en esta sección.");
     }
 
-    /// <summary>En una cuenta de kiosko el número de operario es obligatorio.</summary>
-    public async Task<Autor> AutorDe(Sesion sesion, int? operarioNumero)
+    /// <summary>El operario no teclea nada: sale de los fichajes de Solmicro de la OF (si la hay).</summary>
+    public async Task<Autor> AutorDe(Sesion sesion, string? orden)
     {
-        if (operarioNumero is null && sesion.Puede(Permisos.Kiosko))
-            throw ErrorNegocio.Invalido("Indica tu número de operario.");
-
-        if (operarioNumero is not null && await fabrica.Operario(operarioNumero.Value) is null)
-            throw ErrorNegocio.Invalido("Número de operario desconocido.");
-
-        return new Autor(sesion.Cuenta, operarioNumero);
+        var trabajador = string.IsNullOrWhiteSpace(orden) ? null : await trabajo.DeOrden(orden);
+        return new Autor(sesion.Cuenta, trabajador?.Operario, trabajador?.Aproximado ?? false);
     }
 
     private async Task<string[]> Secciones(ClaimsPrincipal usuario, string[] permisos)
