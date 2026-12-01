@@ -15,8 +15,8 @@ Module._load = function load(request, ...rest) {
 };
 process.env.GCLOUD_PROJECT = process.env.GCLOUD_PROJECT || 'demo-test';
 
-const { resolveDeviceConfig, adminOperate } = require('../lib/src/admin.js');
-const { resolveOperationalActor } = require('../lib/src/authz.js');
+const { resolveDeviceConfig, adminOperate } = require('../lib/admin.js');
+const { resolveOperationalActor } = require('../lib/authz.js');
 
 const anon = (uid, extra = {}) => ({ auth: { uid, token: { firebase: { sign_in_provider: 'anonymous' }, ...extra } } });
 const superadmin = { auth: { uid: 'sa', token: { role: 'SUPERADMIN', firebase: { sign_in_provider: 'password' } } } };

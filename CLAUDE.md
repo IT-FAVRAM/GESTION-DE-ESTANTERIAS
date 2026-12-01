@@ -43,7 +43,7 @@ Calidad, Zincado, Autoplegadora y Robot Soldadura.
 | `servidor/` | Cloud Functions de Firebase (Node 22, TypeScript). Código en `src/`, compilado en `lib/`. |
 | `base-de-datos/` | `firestore.rules`, `firestore.indexes.json`, `storage.rules`. |
 | `bridge/` | Servicio de Windows que conecta Firestore con la API del ERP (`10.0.0.19:8000`, solo LAN). |
-| `herramientas/` | Scripts de apoyo y utilidades (`scripts/`, `servidor/{kioscos,migraciones,utilidades}`, `backups/`). |
+| `herramientas/` | Solo `scripts/setup-nuevo-pc.bat` y `scripts/setup-nuevo-pc.ps1` (preparar un PC de desarrollo). |
 | `documentacion/` | Documentación para personas: índice en `documentacion/README.md`. |
 | `.claude/project/` | Mapas para Claude (arquitectura, roles, esquema Firestore, depuración, despliegue). |
 | `KIOSKO_*.bat`, `INICIAR*.bat` | Lanzadores de kiosko y arranque local. Siguen en la raíz a propósito. |
@@ -56,8 +56,7 @@ Calidad, Zincado, Autoplegadora y Robot Soldadura.
 `optimistic/`, `erp/`, `api/`…), `public/`.
 
 ### Dentro de `servidor/`
-`src/index.ts` exporta las funciones; módulos por dominio (`inventory`, `carts`, `chapero`, `chat`,
-`conversations`, `notifications`, `push`, `ocr`, `urgentAlerts`, `reports`, `admin`…). `src/scripts/` son
+`src/index.ts` exporta las funciones; módulos por dominio (`inventory`, `carts`, `chapero`, `notifications`, `push`, `ocr`, `urgentAlerts`, `reports`, `admin`…). `src/scripts/` son
 utilidades que se compilan con el servidor. `tests/*.cjs` son tests de reglas y de contrato.
 
 ## Roles
@@ -97,8 +96,6 @@ ejecutar `npm install` y `npm run build` en `servidor`.
 - De los 35 tests `.cjs` de `servidor/tests`, **29 fallan desde antes** porque buscan carpetas `web/` y
   `functions/` que ya no existen; los 6 que pasan son el listón mínimo.
 - `servidor/package.json` → script `report:users-push` apunta a un fichero que no existe.
-- Scripts antiguos con rutas `web/` y `functions/`: `provisionInitialAuthUsers.cjs`, `seedDatabase.ts`,
-  `runSeed.ts` y `abrir-app.bat` (en `herramientas/servidor`).
 - `aplicacion/tsconfig.json` aún excluye `legacy/**/*` (la carpeta ya no existe; es inofensivo).
 - Algunos documentos de `.claude/project/` y `documentacion/` conservan nombres de carpeta anteriores
   (`APP/frontend`, `servidor/functions`, `config/`). Ante la duda, manda el código.

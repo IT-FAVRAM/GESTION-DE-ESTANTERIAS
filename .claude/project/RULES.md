@@ -109,16 +109,14 @@ npm run dev
 ---
 
 ### ⚠️ Cambiar colecciones no-críticas
-**Si cambias**: chat/, conversations/, urgent_alerts/, pickupQueue/
+**Si cambias**: urgent_alerts/, pickupQueue/
 
 **Revisar**:
 - [ ] Firestore rules lectura/escritura
 - [ ] FCM listeners actualizados
-- [ ] Real-time components reaccionan (ChatPanel, UrgentBanner, etc)
-- [ ] Permisos (ej: conversations/ solo ADMIN+CALIDAD)
+- [ ] Real-time components reaccionan (UrgentBanner, etc)
 
 **No olvides**:
-- Saga multicanal: mensaje → chat/ Y si CALIDAD → conversations/
 - Alertas urgentes: auto-dismiss después 10s
 
 ---

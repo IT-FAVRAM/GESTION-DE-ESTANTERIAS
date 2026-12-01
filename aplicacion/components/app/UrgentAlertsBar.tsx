@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
-import type { UrgentAlert } from '../../lib/schema/chat';
+import type { UrgentAlert } from '../../lib/schema/urgentAlerts';
 
 interface UrgentAlertsBarProps {
   alerts: UrgentAlert[];

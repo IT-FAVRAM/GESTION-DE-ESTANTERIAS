@@ -16,7 +16,7 @@ import AppHeader from '../common/AppHeader';
 
 const ChaperoView = lazy(() => import('../chapero/ChaperoView'));
 
-const PunzonadoView: React.FC<{ chatButton?: React.ReactNode }> = ({ chatButton }) => {
+const PunzonadoView: React.FC = () => {
   const { displayName, operarioId, logout } = useAuth();
   const [showChapero, setShowChapero] = useState(false);
 
@@ -25,7 +25,6 @@ const PunzonadoView: React.FC<{ chatButton?: React.ReactNode }> = ({ chatButton 
       {/* Header */}
       <AppHeader
         title="Punzonado"
-        chatButton={chatButton}
         onLogout={logout}
       />
 

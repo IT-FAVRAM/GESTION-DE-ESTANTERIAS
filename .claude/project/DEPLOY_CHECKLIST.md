@@ -227,12 +227,7 @@ npm run dev
 [ ] "Resolver" funciona
 [ ] Auto-dismiss después 10s
 
-# Test 5: Chat
-[ ] Mensaje en chat/ es visible
-[ ] Si CALIDAD → también en conversations/
-[ ] FCM notifica
-
-# Test 6: Offline
+# Test 5: Offline
 [ ] Desconecta WiFi
 [ ] Ubica artículo → feedback visual
 [ ] Reconecta WiFi

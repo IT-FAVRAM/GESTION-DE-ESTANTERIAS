@@ -86,7 +86,7 @@ permitido. Antes de cualquier despliegue, leer [`.claude/project/DEPLOY_CHECKLIS
 | `servidor` | Las funciones de servidor en Firebase (Cloud Functions). |
 | `base-de-datos/` | Reglas de seguridad e índices de la base de datos (Firestore). |
 | `documentacion/` | Toda la documentación: [ver el índice](documentacion/README.md). |
-| `herramientas/` | Scripts de apoyo, copias de seguridad antiguas y utilidades. |
+| `herramientas/` | Script para preparar un PC de desarrollo (`scripts/setup-nuevo-pc.bat`). |
 | `bridge/` | Servicio que conecta la app con el ERP. |
 | `KIOSKO_*.bat` | Configurar, lanzar y detener los kioskos. |
 | `firebase.json`, `.firebaserc` | Configuración de Firebase (proyecto `gestion-de-estanterias`). |

@@ -23,12 +23,11 @@ interface AdminHomeViewProps {
   onOpenTimeline?: () => void;
   onOpenOperativeMode?: () => void;
   onLogout: () => Promise<void> | void;
-  chatButton?: React.ReactNode;
 }
 
 type PendingShelfAction = 'avisar' | 'traer';
 
-const AdminHomeView: React.FC<AdminHomeViewProps> = ({ role, displayName, notification, onCloseNotification, onOpenPanel, onOpenShelfBrowser, onOpenTimeline, onOpenOperativeMode, onLogout, chatButton }) => {
+const AdminHomeView: React.FC<AdminHomeViewProps> = ({ role, displayName, notification, onCloseNotification, onOpenPanel, onOpenShelfBrowser, onOpenTimeline, onOpenOperativeMode, onLogout }) => {
   const [showTraerModal, setShowTraerModal] = useState(false);
   const [showAvisarConfirm, setShowAvisarConfirm] = useState(false);
   const [showShelfPicker, setShowShelfPicker] = useState(false);
@@ -134,7 +133,6 @@ const AdminHomeView: React.FC<AdminHomeViewProps> = ({ role, displayName, notifi
               </div>
             </div>
             <div className="flex items-center gap-2">
-              {chatButton}
               <button onClick={onLogout} className="px-4 py-2 bg-slate-100 text-slate-700 rounded-xl font-bold hover:bg-slate-200 transition-all duration-200">Salir</button>
             </div>
           </div>

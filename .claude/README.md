@@ -24,7 +24,7 @@ Esta carpeta contiene **documentación base + memoria** de la app WMS para que t
     ├─ 3️⃣ RULES.md             ← Qué puede romper qué + checklist
     ├─ 4️⃣ CLAUDE_GUIDE.md      ← 🗺️ Mapa: pregunta → archivo
     ├─ 5️⃣ DEBUGGING_GUIDE.md    ← 7 bugs frecuentes + soluciones
-    ├─ 6️⃣ FIRESTORE_SCHEMA.md   ← 13 colecciones, relaciones, queries
+    ├─ 6️⃣ FIRESTORE_SCHEMA.md   ← 11 colecciones, relaciones, queries
     └─ 7️⃣ DEPLOY_CHECKLIST.md   ← Pre/post deploy + rollback plan
     
 └── memory/                      ← 📖 Memoria histórica (ya no existe en el repositorio)
@@ -96,9 +96,9 @@ Ejemplo: "¿Cómo funciona UBICAR?"
 ### `ARCHITECTURE.md` (8.1 KB)
 **¿Cómo funciona todo?**
 - Stack: React, Firebase, Cloud Functions
-- 13 colecciones Firestore (usuarios/, shelves/, items/, chat/, etc)
+- 11 colecciones Firestore (usuarios/, shelves/, items/, etc)
 - 30+ hooks principales (useShelf, useAuth, useOperativeShelf, etc)
-- 5 flujos detallados: Ubicar → Retirar → Compra → Alertas → Chat
+- 4 flujos detallados: Ubicar → Retirar → Compra → Alertas
 - Validación de datos + API contracts
 
 **Cuándo leer**: Cuando necesites entender dependencias o integración
@@ -153,11 +153,11 @@ Ejemplo: "¿Cómo funciona UBICAR?"
 ---
 
 ### `FIRESTORE_SCHEMA.md` (16 KB)
-**📊 Diagrama: 13 colecciones + relaciones**
+**📊 Diagrama: 11 colecciones + relaciones**
 - Estructura completa de Firestore:
   - config/, usuarios/, shelves/, items/, itemAggregates/
-  - pickupQueue/, kiosks/, history/, urgent_alerts/, chat/
-  - conversations/, dispositivos/, conexion_estado/, conexion_logs/
+  - pickupQueue/, kiosks/, history/, urgent_alerts/
+  - dispositivos/, conexion_estado/, conexion_logs/
 - Campos de cada documento
 - Relaciones y flows (items → aggregates → history)
 - Índices críticos

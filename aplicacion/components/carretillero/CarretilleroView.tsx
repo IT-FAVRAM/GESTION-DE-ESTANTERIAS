@@ -30,10 +30,9 @@ type CarretilleroTab = 'shelves' | 'pickups' | 'carts' | 'chapero';
 interface CarretilleroViewProps {
   onBack?: () => void;
   initialTab?: CarretilleroTab;
-  chatButton?: React.ReactNode;
 }
 
-const CarretilleroView: React.FC<CarretilleroViewProps> = ({ onBack, initialTab = 'shelves', chatButton }) => {
+const CarretilleroView: React.FC<CarretilleroViewProps> = ({ onBack, initialTab = 'shelves' }) => {
   const { role, displayName, operarioId, firebaseUser, email, logout } = useAuth();
   const effectiveOperarioId = operarioId ?? firebaseUser?.uid ?? '';
   const { pendingCount, myUnacknowledged, acknowledgeRequest } = usePickupQueue();
@@ -91,7 +90,6 @@ const CarretilleroView: React.FC<CarretilleroViewProps> = ({ onBack, initialTab 
       {/* Header — cabecera única compartida (AppHeader) */}
       <AppHeader
         title={engine.shelfDef?.name || titleByRole}
-        chatButton={chatButton}
         right={effectiveRole === 'CARRETILLERO' ? (
           <button onClick={() => {
             if (!isIdle) engine.cancelAction();

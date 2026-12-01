@@ -15,7 +15,8 @@ Si una ruta de este mapa no existe, búscala, corrige la línea y dilo.
 | Lanzadores de kiosko (NO mover ni renombrar) | `KIOSKO_AUTO_INICIO.bat`, `KIOSKO_CONFIGURAR.bat`, `KIOSKO_LANZAR.bat`, `KIOSKO_DETENER.bat` |
 | Arranque local y prueba con el ERP | `INICIAR.bat`, `INICIAR_PRUEBA_ERP.bat` |
 | Ver el kiosko con el código local (no producción) | `KIOSKO_VER_LOCAL.bat` |
-| API .NET nueva (sustituirá a Firebase poco a poco), con sus pruebas y SQL | `api-net/` (ver su `README.md`) |
+| API .NET nueva (sustituirá a Firebase poco a poco): base SQLite y operario desde Solmicro | `api-net/` (ver su `README.md`) |
+| Generador .NET de las etiquetas QR de los 460 huecos (Word A4, 8 por hoja) | `qr-ubicaciones/` (`dotnet run`; salida en `salida/`, fuera de git) |
 | Configuración de Firebase (hosting, functions, reglas) | `firebase.json`, `.firebaserc` |
 | Reglas de Claude, skills y memoria del agente | `.claude/` |
 | Hook de pre-commit (husky) | `.husky/pre-commit` |
@@ -63,8 +64,7 @@ exportadas en `src/index.ts`.
 | Permisos del servidor | `src/authz.ts` |
 | Recogidas y avisos al carretillero | `src/notifications.ts` (`pickupQueueOperate`, `notifyCarretilleroRequest`…) |
 | Notificaciones push | `src/push.ts` · `src/notifications.ts` |
-| Alertas urgentes | `src/urgentAlerts.ts`, `src/urgency.ts` |
-| Chat y conversaciones | `src/chat.ts`, `src/conversations.ts` |
+| Alertas urgentes | `src/urgentAlerts.ts` |
 | Administración de usuarios y dispositivos | `src/admin.ts` (`adminOperate`, `setupUser`, `deviceHeartbeat`…) |
 | Informes (tiempos de entrega, push) | `src/reports.ts` |
 | OCR de imágenes | `src/ocr.ts` (`ocrImage`) |
@@ -75,8 +75,7 @@ exportadas en `src/index.ts`.
 | Fotos de ubicaciones | `src/photos.ts` |
 | Normalización de OF | `src/ofNormalize.ts` |
 | Inicialización de Firebase Admin y credenciales | `src/firebaseAdmin.ts` (busca `serviceAccount.json`) |
-| Migraciones de datos | `src/migrations/` |
-| Scripts de mantenimiento (kioskos, usuarios, reparaciones) | `src/scripts/` (se compilan con el servidor) · scripts sueltos en `scripts/` |
+| Scripts de mantenimiento (informes, dispositivos, verificación) | `src/scripts/` (`generate_report.ts`, `list_devices.ts`, `verify_deployment.ts`; se compilan con el servidor) |
 | Tests de reglas y contratos (`.cjs`) | `tests/` |
 
 ## 4. Base de datos (`base-de-datos/`)
@@ -105,11 +104,7 @@ Su ruta está fijada en el servicio «ERP Bridge WMS»: NO mover.
 
 | Qué buscas | Dónde |
 |---|---|
-| Scripts de kioskos y migraciones del servidor | `servidor/kioscos/`, `servidor/migraciones/`, `servidor/utilidades/` |
-| Scripts generales (Excel, Word, auditorías) | `scripts/` |
-| Copias de seguridad antiguas | `backups/` |
-| Capturas de pruebas del navegador (generadas, ignoradas por git) | `capturas-mcp/` |
-| Preparar un PC nuevo | `scripts/setup-nuevo-pc.ps1` o `setup-nuevo-pc.bat` |
+| Preparar un PC de desarrollo | `herramientas/scripts/setup-nuevo-pc.bat` |
 
 ## 7. Documentación (`documentacion/`)
 
@@ -120,7 +115,6 @@ Su ruta está fijada en el servicio «ERP Bridge WMS»: NO mover.
 | Qué hace la app, para el usuario | `funcional/` (`kiosco.md`, `roles.md`, `carros.md`, `formato.md`, `finalizacion-articulo.md`) |
 | Manuales y guías (kiosko, móvil, sin conexión) | `guias/` |
 | Contrato técnico de sesión y roles | `arquitectura/auth-v3.md` · Calidad: `arquitectura/calidad-v3.md` |
-| Planes y sesiones pasadas (histórico) | `planes/` · `sesiones/` |
 
 ## 8. Notas para Claude (`.claude/project/`)
 

@@ -37,10 +37,3 @@ Qué debe hacer la app, explicado desde el punto de vista del usuario.
 | [`.claude/project/DEPLOY_CHECKLIST.md`](../.claude/project/DEPLOY_CHECKLIST.md) | Lista de comprobación antes y después de publicar |
 | [`.claude/project/DEBUGGING_GUIDE.md`](../.claude/project/DEBUGGING_GUIDE.md) | Fallos frecuentes y cómo resolverlos |
 | [`.claude/project/RULES.md`](../.claude/project/RULES.md) | Qué puede romper qué, y la regla de no desplegar sin permiso |
-
-## Histórico
-
-Notas y planes de trabajo ya realizados. Sirven para entender **por qué** se hizo algo, no para usar la app.
-
-- [`historico/planes/`](historico/planes/): planes de cambios concretos (por fecha).
-- [`historico/sesiones/`](historico/sesiones/): resúmenes de sesiones de trabajo.

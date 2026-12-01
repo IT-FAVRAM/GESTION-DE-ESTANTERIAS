@@ -23,7 +23,6 @@ import { useConnectionMonitor } from './hooks/useConnectionMonitor';
 import { SECTION_DISPLAY_NAMES } from './lib/schema/sections';
 import AppLoadingScreen from './components/app/AppLoadingScreen';
 import PushToast from './components/app/PushToast';
-import ChatButton from './components/app/ChatButton';
 import { UrgentAlertsBar } from './components/app/UrgentAlertsBar';
 import { useUrgentAlerts } from './hooks/useUrgentAlerts';
 import { usePendingUrgentAlerts, acknowledgePendingAlert } from './hooks/usePendingUrgentAlerts';
@@ -170,13 +169,6 @@ const AppV3: React.FC = () => {
     };
   }, [isAuthenticated, role, authMethod]);
 
-  // ─── Chat interno (solo roles autorizados con cuenta real) ───
-  const chatEnabled =
-    authMethod === 'email' &&
-    !!role &&
-    ['ADMIN', 'SUPERADMIN', 'JEFE_SECCION', 'CARRETILLERO'].includes(role);
-  const chatFab = chatEnabled ? <ChatButton currentUid={firebaseUser?.uid ?? null} currentRole={role} /> : null;
-
   // ─── Loading ───
   if (loading) return <AppLoadingScreen />;
 
@@ -215,7 +207,7 @@ const AppV3: React.FC = () => {
           <OfflineIndicator />
           <OfflineDebugPanel />
           <PushToast notification={pushNotif} onClose={() => setPushNotif(null)} />
-          <CarretilleroView chatButton={chatFab} />
+          <CarretilleroView />
         </>
       </Suspense>
     );
@@ -229,7 +221,7 @@ const AppV3: React.FC = () => {
         {showCarrosAdminMode ? (
           <CarrosView onBack={() => setShowCarrosAdminMode(false)} />
         ) : showOperativeMode ? (
-          <CarretilleroView chatButton={chatFab} onBack={() => { setShowOperativeMode(false); setOperativeInitialTab('shelves'); }} initialTab={operativeInitialTab} />
+          <CarretilleroView onBack={() => { setShowOperativeMode(false); setOperativeInitialTab('shelves'); }} initialTab={operativeInitialTab} />
         ) : showShelfBrowser ? (
           <AdminShelfBrowser onBack={() => setShowShelfBrowser(false)} onOpenCarros={() => { setShowShelfBrowser(false); setShowCarrosAdminMode(true); }} />
         ) : showTimeline ? (
@@ -237,7 +229,7 @@ const AppV3: React.FC = () => {
         ) : showAdminPanel ? (
           <SuperAdminPanel onClose={() => setShowAdminPanel(false)} role={role} initialTab={adminPanelTab} isolatedTab />
         ) : (
-          <AdminHomeView chatButton={chatFab} role={role} displayName={displayName} notification={pushNotif} onCloseNotification={() => setPushNotif(null)} onOpenPanel={openAdminPanel} onOpenShelfBrowser={() => setShowShelfBrowser(true)} onOpenTimeline={() => setShowTimeline(true)} onOpenOperativeMode={() => setShowOperativeMode(true)} onLogout={logout} />
+          <AdminHomeView role={role} displayName={displayName} notification={pushNotif} onCloseNotification={() => setPushNotif(null)} onOpenPanel={openAdminPanel} onOpenShelfBrowser={() => setShowShelfBrowser(true)} onOpenTimeline={() => setShowTimeline(true)} onOpenOperativeMode={() => setShowOperativeMode(true)} onLogout={logout} />
         )}
       </Suspense>
     );
@@ -251,7 +243,7 @@ const AppV3: React.FC = () => {
           <OfflineIndicator />
           <OfflineDebugPanel />
           <PushToast notification={pushNotif} onClose={() => setPushNotif(null)} />
-          {(section || '').toUpperCase() === 'PUNZONADO' ? <PunzonadoView chatButton={chatFab} /> : <JefeSeccionView chatButton={chatFab} />}
+          {(section || '').toUpperCase() === 'PUNZONADO' ? <PunzonadoView /> : <JefeSeccionView />}
           {urgentMissedModal}
         </>
       </Suspense>
@@ -267,7 +259,6 @@ const AppV3: React.FC = () => {
           <OfflineDebugPanel />
           <PushToast notification={pushNotif} onClose={() => setPushNotif(null)} />
           <CalidadView />
-          {chatFab}
         </>
       </Suspense>
     );
@@ -281,7 +272,7 @@ const AppV3: React.FC = () => {
           <OfflineIndicator />
           <OfflineDebugPanel />
           <PushToast notification={pushNotif} onClose={() => setPushNotif(null)} />
-          <CarretilleroView chatButton={chatFab} />
+          <CarretilleroView />
         </>
       </Suspense>
     );

@@ -171,36 +171,6 @@ FIRESTORE (Database)
 │  │
 │  └─ ...more alerts
 │
-├─ conversations/
-│  ├─ CONV-001 (doc)            → Private Admin Conversation
-│  │  ├─ id: 'CONV-001'
-│  │  ├─ participants: ['uid1', 'uid2']
-│  │  ├─ topic: 'Plegadora Issues' | etc
-│  │  ├─ createdAt: timestamp
-│  │  ├─ createdBy: uid
-│  │  └─ sub: messages/ (subcollection)
-│  │     ├─ {msgId} (doc)
-│  │     │  ├─ text: string
-│  │     │  ├─ sender: uid
-│  │     │  ├─ senderRole: 'ADMIN' | 'CALIDAD'
-│  │     │  ├─ timestamp: timestamp
-│  │     │  └─ likes: { [uid]: true }
-│  │     └─ ...more messages
-│  │
-│  └─ ...more conversations (admin only)
-│
-├─ chat/
-│  ├─ {msgId} (doc)             → Public Chat Message
-│  │  ├─ text: string
-│  │  ├─ sender: uid
-│  │  ├─ senderName: string
-│  │  ├─ senderRole: 'OPERARIO' | 'CARRETILLERO' | 'CALIDAD' | 'ADMIN'
-│  │  ├─ timestamp: timestamp
-│  │  ├─ likes: { [uid]: true }
-│  │  └─ reactions?: { emoji: count }
-│  │
-│  └─ ...more messages (4 roles can access)
-│
 ├─ dispositivos/
 │  ├─ DEVICE-001 (doc)          → Device registration
 │  │  ├─ id: 'DEVICE-001'
@@ -318,7 +288,6 @@ User login
 | items/ | ~5,000 | High | Grows with inventory, pruned on RETIRAR |
 | itemAggregates/ | ~1,000 | Medium | One per unique article |
 | history/ | ~10,000/month | High | Append-only audit trail |
-| chat/ | ~100/day | Medium | Messages accumulate |
 | urgent_alerts/ | ~50/month | Low | Temporary alerts |
 | pickupQueue/ | ~100 | Medium | Current pending orders |
 
@@ -329,7 +298,6 @@ Revisar `firestore.indexes.json`:
 - `items: { article, shelf }`
 - `itemAggregates: { article }`
 - `history: { timestamp DESC }`
-- `chat: { timestamp DESC }`
 
 ---
 
