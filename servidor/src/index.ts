@@ -67,7 +67,3 @@ export {
   onLocationDeleted,
 } from './photos';
 
-export {
-  speedTest,
-  ping,
-} from './speedTest';

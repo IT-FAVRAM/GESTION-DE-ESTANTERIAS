@@ -29,7 +29,8 @@ try {
 
   Write-Host ''
   Write-Host 'LISTO. Falta copiar a mano (USB, NUNCA por git ni correo):'
-  Write-Host "  $Destino\serviceAccount.json"
+  Write-Host '  C:\--CREDENCIALES APPS--\WMS\serviceAccount.json   (fuera del repositorio)'
+  Write-Host '  y la variable: setx GOOGLE_APPLICATION_CREDENTIALS "C:\--CREDENCIALES APPS--\WMS\serviceAccount.json"'
   Write-Host "  $Destino\servidor\.env.keys.json"
   Write-Host "  $Destino\aplicacion\.env.local"
   Write-Host "  $Destino\bridge\.env   (solo si este PC ejecuta el bridge ERP)"
