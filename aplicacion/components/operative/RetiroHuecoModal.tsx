@@ -32,7 +32,7 @@ const RetiroHuecoModal: React.FC<RetiroHuecoModalProps> = ({ hueco, items, proce
   return (
     <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/50 backdrop-blur-sm">
       <div className="w-full max-w-lg bg-slate-900 rounded-t-3xl border-t border-slate-700 shadow-2xl animate-slide-up"
-        ref={dialogo} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="retiro-hueco-titulo">
+        ref={dialogo} tabIndex={-1} role="dialog" aria-modal="true" data-escaneo-permitido aria-labelledby="retiro-hueco-titulo">
         <div className="px-6 pt-6 pb-4 border-b border-slate-800">
           <h2 id="retiro-hueco-titulo" className="text-xl font-black text-white">Retirar de {nombreHueco(hueco)}</h2>
           <p className="text-sm text-slate-400 mt-1" aria-live="polite">

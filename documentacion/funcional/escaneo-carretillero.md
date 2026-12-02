@@ -86,4 +86,4 @@ de `shelfOperate`), que validan permisos y datos como siempre.
 - Servidor: operario tomado de la sesión, no del cuerpo de la petición (ya era así antes).
 - Hecho (02/12/2026): reintentos sin duplicar. `shelfOperate` ejecuta una sola vez cada `opId` (`servidor/src/operacionUnica.ts`, marcas en `_ops`, cerrada a clientes) y el QR repite el mismo `opId` hasta que la operación acaba bien (`lib/scan/opIdPendiente.ts`). Pendiente en Firebase: activar una política TTL sobre `_ops.expireAt` (las marcas duran 7 días) al desplegar.
 - Hecho (02/12/2026): la ventana de retirar atrapa el foco del teclado (`hooks/useAtraparFoco.ts`) y lo devuelve al cerrarse.
-- Avisos de la pistola ya existentes: el primer carácter de cada ráfaga no se bloquea y la escucha sigue activa con otra ventana encima.
+- Hecho (02/12/2026): el primer carácter de la ráfaga que se colaba en el campo enfocado se deshace al confirmar el escaneo, y la pistola no escucha con otra ventana modal encima (`lib/scan/fugaPistola.ts`, `hooks/useScannerCapture.ts`). Hay que comprobarlo con la pistola real.

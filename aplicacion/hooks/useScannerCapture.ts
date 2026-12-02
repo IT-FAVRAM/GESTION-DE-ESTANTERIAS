@@ -21,6 +21,7 @@
  */
 
 import { useEffect, useRef } from 'react';
+import { hayVentanaEncima, valorSinFuga } from '../lib/scan/fugaPistola';
 
 interface UseScannerCaptureOptions {
   /** Solo captura cuando es true (idle + sin modales abiertos). */
@@ -41,6 +42,7 @@ export function useScannerCapture({
 }: UseScannerCaptureOptions): void {
   const bufferRef = useRef('');
   const lastTimeRef = useRef(0);
+  const fugaRef = useRef<{ campo: HTMLInputElement | HTMLTextAreaElement; antes: string; caracter: string } | null>(null);
   // Refrescar la callback sin re-suscribir el listener en cada render.
   const onScanRef = useRef(onScan);
   useEffect(() => { onScanRef.current = onScan; }, [onScan]);
@@ -51,9 +53,24 @@ export function useScannerCapture({
       return;
     }
 
+    // El primer carácter de la ráfaga se coló en el campo enfocado: se deshace al confirmar el escaneo.
+    const quitarFuga = () => {
+      const f = fugaRef.current;
+      const limpio = f && valorSinFuga(f.antes, f.campo.value, f.caracter);
+      if (f && limpio !== null) {
+        const proto = f.campo instanceof HTMLInputElement ? HTMLInputElement.prototype : HTMLTextAreaElement.prototype;
+        Object.getOwnPropertyDescriptor(proto, 'value')?.set?.call(f.campo, limpio); // así React lo nota
+        f.campo.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    };
+
     const handler = (e: KeyboardEvent) => {
       // Ignorar combinaciones con modificadores (atajos de teclado).
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+      // Otra ventana modal encima (que no es la que usa la pistola): no escuchar.
+      const modales = Array.from(document.querySelectorAll('[aria-modal="true"]'))
+        .map((m) => ({ permitida: m.hasAttribute('data-escaneo-permitido') }));
+      if (hayVentanaEncima(modales)) { bufferRef.current = ''; return; }
 
       const now = Date.now();
       const gap = now - lastTimeRef.current;
@@ -67,8 +84,10 @@ export function useScannerCapture({
         if (buf.length >= minLength) {
           e.preventDefault();
           e.stopPropagation();
+          quitarFuga();
           onScanRef.current(buf);
         }
+        fugaRef.current = null;
         return;
       }
 
@@ -78,6 +97,10 @@ export function useScannerCapture({
           // Gap grande = tecleo humano (o 1er carácter de una ráfaga) → reiniciar
           // buffer y DEJAR pasar la tecla (no robamos el tecleo del buscador).
           bufferRef.current = e.key;
+          const campo = e.target;
+          fugaRef.current = campo instanceof HTMLInputElement || campo instanceof HTMLTextAreaElement
+            ? { campo, antes: campo.value, caracter: e.key }
+            : null;
         } else {
           // Gap pequeño = parte de una ráfaga de pistola → acumular e impedir que
           // los caracteres siguientes contaminen el buscador.
