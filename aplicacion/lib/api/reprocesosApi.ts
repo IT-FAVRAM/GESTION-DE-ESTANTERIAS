@@ -19,7 +19,6 @@ export const updateReproceso = async (
   articleCode: string,
   orderFab: string,
   quantity: number,
-  unitCost: number,
 ): Promise<boolean> => {
   try {
     const fn = httpsCallable(functions, 'updateReproceso');
@@ -30,7 +29,6 @@ export const updateReproceso = async (
         articleCode,
         orderFab,
         quantity,
-        unitCost,
       },
     });
     return true;
@@ -41,36 +39,17 @@ export const updateReproceso = async (
 };
 
 /**
- * Calcula el total de dinero en reprocesos a partir de los items de las ubicaciones.
- * Solo cuenta items que tengan quantity > 0 (reprocesos registrados).
+ * Total de piezas en reprocesos (solo cuenta items con quantity > 0).
+ * La app no maneja importes (decisión de Dani, 02/12/2026).
  */
 export const calcReprocesosTotal = (
-  locationItems: Array<{ quantity?: number; unitCost?: number }>
-): { totalImporte: number; totalPiezas: number } => {
-  let totalImporte = 0;
+  locationItems: Array<{ quantity?: number }>
+): { totalPiezas: number } => {
   let totalPiezas = 0;
   for (const item of locationItems) {
-    // Solo contar items con quantity registrada y > 0
-    const qty = item.quantity ?? 0;
-    if (qty <= 0) continue;
-
-    const cost = item.unitCost ?? 0;
-    totalImporte += qty * cost;
-    totalPiezas += qty;
+    totalPiezas += Math.max(item.quantity ?? 0, 0);
   }
-  return { totalImporte, totalPiezas };
-};
-
-/**
- * Formatea un importe en euros con separador de miles.
- */
-export const formatEuros = (amount: number): string => {
-  return amount.toLocaleString('es-ES', {
-    style: 'currency',
-    currency: 'EUR',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
+  return { totalPiezas };
 };
 
 

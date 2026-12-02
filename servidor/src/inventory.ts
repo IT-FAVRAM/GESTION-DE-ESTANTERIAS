@@ -1420,7 +1420,10 @@ export const updateReproceso = callable.https.onCall(async (data: any, context: 
   const articleCode = String(data?.payload?.articleCode || '').trim();
   const orderFab = String(data?.payload?.orderFab || '').trim();
   const quantity = Number(data?.payload?.quantity) || 0;
+  // La app ya no envía importes (02/12/2026): sin unitCost se conserva el que hubiera guardado.
   const unitCost = Number(data?.payload?.unitCost) || 0;
+  const cambios: { quantity: number; unitCost?: number } =
+    data?.payload?.unitCost === undefined ? { quantity } : { quantity, unitCost };
 
   if (!isFinite(quantity) || quantity < 0) {
     throw new functions.https.HttpsError('invalid-argument', 'quantity debe ser un número ≥ 0.');
@@ -1456,7 +1459,7 @@ export const updateReproceso = callable.https.onCall(async (data: any, context: 
         found = true;
         foundPresenceId = item.presenceId;
         foundAggregateKey = item.aggregateKey || '';
-        return { ...item, quantity, unitCost };
+        return { ...item, ...cambios };
       }
       return item;
     });
@@ -1482,7 +1485,7 @@ export const updateReproceso = callable.https.onCall(async (data: any, context: 
     // ✅ FIX #5: Actualizar también la presencia en la colección items para mantener sincronización
     if (foundPresenceId) {
       const itemRef = db.collection('items').doc(foundPresenceId);
-      tx.update(itemRef, { quantity, unitCost });
+      tx.update(itemRef, cambios);
     }
 
     // ✅ FIX #3: Sincronizar aggregate

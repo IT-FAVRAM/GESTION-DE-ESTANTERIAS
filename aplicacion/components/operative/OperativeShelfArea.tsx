@@ -59,7 +59,6 @@ import { useOperativeKeyboardShortcuts } from '../../hooks/useOperativeKeyboardS
 import type { GlobalSearchResult } from '../../hooks/useGlobalSearchWithCache';
 import type { RoleOperativeConfig } from '../../lib/operative/operativeConfig';
 import type { UseOperativeShelfReturn } from '../../hooks/useOperativeShelf';
-import { formatDecimal } from '../../lib/numberFormat';
 
 interface OperativeShelfAreaProps {
   engine: UseOperativeShelfReturn;
@@ -1102,8 +1101,8 @@ const OperativeShelfArea: React.FC<OperativeShelfAreaProps> = ({ engine, config,
                       )}
                     </div>
                     {item.orderFab && <p className="text-[12px] font-bold font-mono text-cyan-700 leading-tight break-all">{item.orderFab}</p>}
-                    {reprocesosCosts && item.quantity != null && item.unitCost != null && item.unitCost > 0 && (
-                      <p className="text-[11px] text-amber-600 font-mono mt-0.5">{item.quantity} ud · {formatDecimal(item.unitCost, 2)} €/ud</p>
+                    {item.quantity != null && item.quantity > 0 && (
+                      <p className="text-[11px] text-amber-600 font-mono mt-0.5">{item.quantity} ud</p>
                     )}
                     <p className="text-[11px] text-slate-500 mt-1 break-words">
                       {item.locatedByName}{item.locatedAt ? ` · ${new Date(item.locatedAt).toLocaleString('es-ES', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })}` : ''}

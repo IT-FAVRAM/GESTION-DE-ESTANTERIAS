@@ -1,5 +1,4 @@
 import React from 'react';
-import { formatEuros } from '../../lib/api/reprocesosApi';
 
 interface OldestReprocesoItem {
   articleCode: string;
@@ -9,31 +8,26 @@ interface OldestReprocesoItem {
 }
 
 interface CalidadReprocesosSectionProps {
-  canViewReprocessCosts: boolean;
   canEditReprocesses: boolean;
-  totalImporte: number;
   totalPiezas: number;
   oldestItem?: OldestReprocesoItem | null;
 }
 
 const CalidadReprocesosSection: React.FC<CalidadReprocesosSectionProps> = ({
-  canViewReprocessCosts,
   canEditReprocesses,
-  totalImporte,
   totalPiezas,
   oldestItem,
 }) => (
   <>
-    {canViewReprocessCosts && (
+    {canEditReprocesses && (
       <div className="px-4 py-3 bg-gradient-to-r from-amber-50 to-amber-100/60 border-b-2 border-amber-500 shadow-sm">
         <div className="flex items-center justify-between gap-4">
           <div className="flex-1">
             <p className="text-xs text-amber-700 font-black uppercase tracking-wider">Total Reprocesos</p>
-            <p className="text-xs text-amber-600 mt-0.5">{totalPiezas} piezas en CAL 001-022</p>
           </div>
           <div className="flex-shrink-0 text-right">
-            <p className="text-3xl font-black text-amber-700 leading-none">{formatEuros(totalImporte)}</p>
-            <p className="text-[10px] text-amber-600 font-bold mt-1">Dinero en reproceso</p>
+            <p className="text-3xl font-black text-amber-700 leading-none">{totalPiezas}</p>
+            <p className="text-[10px] text-amber-600 font-bold mt-1">piezas en CAL 001-022</p>
           </div>
         </div>
         {oldestItem && oldestItem.days > 0 && (
@@ -48,7 +42,7 @@ const CalidadReprocesosSection: React.FC<CalidadReprocesosSectionProps> = ({
             {oldestItem.orderFab ? ` (OF ${oldestItem.orderFab})` : ''}
             {' — '}{oldestItem.days} día{oldestItem.days !== 1 ? 's' : ''} sin mover
             {oldestItem.locatedByName ? ` — ubicado por ${oldestItem.locatedByName}` : ''}
-            {oldestItem.days > 30 ? ' — dinero parado' : ''}
+            {oldestItem.days > 30 ? ' — material parado' : ''}
           </p>
         )}
       </div>
@@ -64,7 +58,7 @@ const CalidadReprocesosSection: React.FC<CalidadReprocesosSectionProps> = ({
       </p>
       <p className={`mt-1 text-sm ${canEditReprocesses ? 'text-slate-200' : 'text-slate-400'}`}>
         {canEditReprocesses
-          ? 'Pulsa cualquier ubicacion de CAL 001-022 — vacia o con articulos — para registrar o editar cantidad e importe. El total solo se muestra en sesiones con acceso a costes.'
+          ? 'Pulsa cualquier ubicacion de CAL 001-022 — vacia o con articulos — para registrar o editar la cantidad.'
           : 'Tu sesion actual no permite editar reprocesos en CAL 001-022.'}
       </p>
     </div>

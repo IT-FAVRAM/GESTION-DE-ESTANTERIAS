@@ -9,7 +9,6 @@ import { Camera } from 'lucide-react';
 import type { ShelfLocationState } from '../../hooks/useShelf';
 import type { ShelfPhysicalBlock } from '../../lib/firestoreSchema';
 import type { CellDragData } from './ShelfGridCell';
-import { formatDecimal } from '../../lib/numberFormat';
 import {
   isUrgentLocation,
   isTechReviewLocation,
@@ -278,9 +277,6 @@ const RackSlot: React.FC<RackSlotProps> = ({
             <Camera style={{ width: '1.1em', height: '1.1em' }} strokeWidth={2.5} aria-hidden />{photos.length > 1 ? photos.length : null}
           </span>
         )}
-        {isReproces && showReprocessCosts && !badgeEl && (
-          <span className="rack-badge" style={{ color: '#b45309', fontWeight: 800, lineHeight: 1 }}>€</span>
-        )}
       </div>
 
       {/* Cuerpo del hueco */}
@@ -332,9 +328,9 @@ const RackSlot: React.FC<RackSlotProps> = ({
               <p className="rack-of" style={{ ['--len' as string]: Math.max((item.orderFab || '').length, 6), fontWeight: 700, fontFamily: 'monospace', color: ofColor, lineHeight: 1.15, overflowWrap: 'anywhere', margin: dense ? 0 : '2px 0 0' }}>
                 {item.orderFab}
               </p>
-              {showReprocessCosts && item.unitCost != null && item.unitCost > 0 && (
+              {isReproces && item.quantity != null && item.quantity > 0 && (
                 <p className="rack-meta" style={{ color: '#92400e', fontWeight: 700, fontFamily: 'monospace', margin: '2px 0 0', lineHeight: 1.1 }}>
-                  {formatDecimal(item.unitCost, 2)} €/ud
+                  {item.quantity} ud
                 </p>
               )}
             </div>
