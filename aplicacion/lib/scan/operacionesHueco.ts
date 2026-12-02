@@ -58,6 +58,9 @@ export async function colocarEnHueco(
         toShelfCode: destino.shelfCode, newPositions: [destino.position] }, sesion, opIdDe(clave('reubicar'))));
     return r?.ok ? { ok: true, como: 'movido', desde: huecoDe(origen) } : { ok: false, motivo: 'el servidor no lo aceptó' };
   } catch (error) {
-    return { ok: false, motivo: error instanceof Error ? error.message : 'error desconocido' };
+    const motivo = error instanceof Error ? error.message : 'error desconocido';
+    // "Quedó a medias": no se sabe si se hizo. Se olvida el opId; al repetir se vuelve a mirar dónde está la pieza.
+    if (/procesando|a medias/i.test(motivo)) ['ubicar', 'mover', 'reubicar'].forEach((op) => opIdTerminada(claveOperacion(op, articleCode, orderFab, destino.shelfCode, destino.position)));
+    return { ok: false, motivo };
   }
 }

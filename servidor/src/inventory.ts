@@ -366,11 +366,13 @@ export const inventoryOperate = callable.https.onCall(async (data: any, context:
   throw new functions.https.HttpsError('invalid-argument', `Unknown op: ${op}`);
 });
 
-export const shelfOperate = callable.https.onCall((data: any, context: any) =>
-  unaSolaVez(data, context, () => ejecutarShelfOperate(data, context)));
-
-const ejecutarShelfOperate = async (data: any, context: any) => {
+export const shelfOperate = callable.https.onCall(async (data: any, context: any) => {
+  // Primero se autentica; la marca de "una sola vez" usa esa identidad ya validada.
   const actor = await resolveOperationalActor(context, data?.session);
+  return unaSolaVez(data, actor.uid, () => ejecutarShelfOperate(data, actor));
+});
+
+const ejecutarShelfOperate = async (data: any, actor: Awaited<ReturnType<typeof resolveOperationalActor>>) => {
   const op = String(data?.op || '');
   const payload = data?.payload || {};
   const shelfCode = normalize(payload?.shelfCode || actor.assignedShelf);
