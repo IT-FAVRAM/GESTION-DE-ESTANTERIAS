@@ -4,7 +4,7 @@ public static class ConsultasInventario
 {
     /// <summary>Le falta el WHERE, que añade quien la usa.</summary>
     public const string Existencias = """
-        SELECT Id, UbicacionId, Articulo, Orden, Cantidad, Coste AS CosteUnitario,
+        SELECT Id, UbicacionId, Articulo, Orden, Cantidad, CosteCentimos / 100.0 AS CosteUnitario,
                Operario, OperarioAprox AS OperarioAproximado, Fecha AS UbicadoEn
         FROM Stock
 

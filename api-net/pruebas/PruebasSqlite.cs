@@ -32,6 +32,29 @@ public sealed class PruebasSqlite : BaseSqlitePrueba
     }
 
     [Fact]
+    public async Task Una_base_con_coste_decimal_o_de_version_nueva_hace_parar_el_arranque()
+    {
+        var inicio = new InicioBaseDatos(Bd, Catalogo, NullLogger<InicioBaseDatos>.Instance);
+        await Bd.Ejecutar("DROP TABLE Stock; CREATE TABLE Stock (Id INTEGER PRIMARY KEY, Coste REAL) STRICT;");
+        await Assert.ThrowsAsync<InvalidOperationException>(() => inicio.StartAsync(CancellationToken.None));
+        await Bd.Ejecutar($"DROP TABLE Stock; PRAGMA user_version = {InicioBaseDatos.VersionEsquema + 1}");
+        await Assert.ThrowsAsync<InvalidOperationException>(() => inicio.StartAsync(CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Arranque_marca_la_version_y_el_coste_se_guarda_en_centimos()
+    {
+        await Iniciar();
+        Assert.Equal(InicioBaseDatos.VersionEsquema, await Bd.Uno<int>("PRAGMA user_version"));
+        var inventario = new InventarioSql(Bd);
+        var hueco = await IdHueco("CAL", "031");
+        await inventario.Ubicar(new PeticionUbicar { UbicacionId = hueco, Articulo = "A1", CosteUnitario = 12.345m },
+            new Autor("PRUEBA\\usuario"));
+        Assert.Equal(1235, await Bd.Uno<long>("SELECT CosteCentimos FROM Stock"));
+        Assert.Equal(12.35m, (await inventario.EnHueco(hueco)).Single().CosteUnitario);
+    }
+
+    [Fact]
     public async Task Los_huecos_devuelven_sus_marcas_como_booleanos()
     {
         var huecos = await new FabricaSql(Bd, Catalogo).Huecos("CAL");

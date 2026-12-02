@@ -15,15 +15,22 @@ public partial class InicioBaseDatos(BaseDatos bd, CatalogoFabrica catalogo, ILo
         await bd.ActivarWal();
 
         // Una base del esquema anterior (operario numérico) no se migra sola: mejor parar que fallar a medias.
-        var antiguo = await bd.Uno<int>("SELECT COUNT(*) FROM pragma_table_info('Stock') WHERE name = 'Operario' AND type = 'INTEGER'");
+        // Tampoco la del coste en euros decimales (columna Coste), ni una hecha por una API más nueva.
+        var antiguo = await bd.Uno<int>("SELECT COUNT(*) FROM pragma_table_info('Stock') WHERE (name = 'Operario' AND type = 'INTEGER') OR name = 'Coste'");
         if (antiguo > 0)
             throw new InvalidOperationException("La base wms.db es de un esquema anterior: haz copia (VACUUM INTO) y migra o bórrala.");
+        if (await bd.Uno<int>("PRAGMA user_version") > VersionEsquema)
+            throw new InvalidOperationException("La base wms.db es de una versión más nueva que esta API: actualiza la API.");
 
         using var lector = new StreamReader(typeof(InicioBaseDatos).Assembly
             .GetManifestResourceStream("Wms.Servidor.Sql.Esquema.sql")!);
         await bd.Ejecutar(await lector.ReadToEndAsync(cancelacion));
+        await bd.Ejecutar($"PRAGMA user_version = {VersionEsquema}");
         await CopiarCatalogo();
     }
+
+    /// <summary>Sube en 1 cuando cambie el esquema. 1 = coste en céntimos.</summary>
+    public const int VersionEsquema = 1;
 
     public Task StopAsync(CancellationToken cancelacion) => Task.CompletedTask;
 }
