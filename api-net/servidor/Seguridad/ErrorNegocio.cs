@@ -11,6 +11,7 @@ public class ErrorNegocio(int estado, string mensaje) : Exception(mensaje)
     public static ErrorNegocio Invalido(string mensaje) => new(StatusCodes.Status400BadRequest, mensaje);
     public static ErrorNegocio Prohibido(string mensaje) => new(StatusCodes.Status403Forbidden, mensaje);
     public static ErrorNegocio NoExiste(string mensaje) => new(StatusCodes.Status404NotFound, mensaje);
+    public static ErrorNegocio Conflicto(string mensaje) => new(StatusCodes.Status409Conflict, mensaje);
 }
 
 public static class ManejoErrores

@@ -27,26 +27,28 @@ public partial class InventarioMemoria(AlmacenMemoria almacen) : IInventario
         return Task.CompletedTask;
     }
 
-    public Task Retirar(int existenciaId, Autor autor)
+    public Task<bool> Retirar(int existenciaId, int origenId, Autor autor)
     {
         lock (almacen.Cerrojo)
         {
-            var existencia = almacen.Existencias.First(e => e.Id == existenciaId);
+            var existencia = almacen.Existencias.FirstOrDefault(e => e.Id == existenciaId && e.UbicacionId == origenId);
+            if (existencia is null) return Task.FromResult(false);
             almacen.Existencias.Remove(existencia);
             Anotar("RETIRAR", existencia, existencia.UbicacionId, null, autor);
         }
-        return Task.CompletedTask;
+        return Task.FromResult(true);
     }
 
-    public Task Mover(int existenciaId, int destinoId, Autor autor)
+    public Task<bool> Mover(int existenciaId, int origenId, int destinoId, Autor autor)
     {
         lock (almacen.Cerrojo)
         {
-            var posicion = almacen.Existencias.FindIndex(e => e.Id == existenciaId);
+            var posicion = almacen.Existencias.FindIndex(e => e.Id == existenciaId && e.UbicacionId == origenId);
+            if (posicion < 0) return Task.FromResult(false);
             var existencia = almacen.Existencias[posicion];
             almacen.Existencias[posicion] = existencia with { UbicacionId = destinoId };
             Anotar("MOVER", existencia, existencia.UbicacionId, destinoId, autor);
         }
-        return Task.CompletedTask;
+        return Task.FromResult(true);
     }
 }

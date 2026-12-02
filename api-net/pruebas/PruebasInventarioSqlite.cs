@@ -18,15 +18,32 @@ public sealed class PruebasInventarioSqlite : BaseSqlitePrueba
         var stock = Assert.Single(await inventario.EnHueco(origen));
         Assert.Equal(DateTime.Today, stock.UbicadoEn.Date);
 
-        await inventario.Mover(stock.Id, destino, autor);
+        Assert.True(await inventario.Mover(stock.Id, origen, destino, autor));
         Assert.Equal(destino, Assert.Single(await inventario.Buscar("9118")).UbicacionId);
-        await inventario.Retirar(stock.Id, autor);
+        Assert.True(await inventario.Retirar(stock.Id, destino, autor));
 
         Assert.Empty(await inventario.Buscar("9118"));
         var historico = await inventario.Movimientos(10);
         Assert.Equal(["RETIRAR", "MOVER", "UBICAR"], historico.Select(m => m.Tipo));
         Assert.Equal("SOL 001", historico[1].Origen);
         await Assert.ThrowsAnyAsync<Exception>(() => Bd.Ejecutar("DELETE FROM Movimiento"));
+    }
+
+    [Fact]
+    public async Task Si_alguien_ya_cambio_la_pieza_de_hueco_no_se_mueve_ni_se_retira_ni_se_anota_nada()
+    {
+        var inventario = new InventarioSql(Bd);
+        var autor = new Autor("PRUEBA\\usuario");
+        var (a, b, c) = (await IdHueco("SOL", "001"), await IdHueco("SOL", "002"), await IdHueco("SOL", "003"));
+        await inventario.Ubicar(new PeticionUbicar { UbicacionId = a, Articulo = "A1", Orden = "OF26-00001" }, autor);
+        var stock = Assert.Single(await inventario.EnHueco(a));
+        Assert.True(await inventario.Mover(stock.Id, a, b, autor)); // el otro operario la movió primero
+
+        Assert.False(await inventario.Mover(stock.Id, a, c, autor)); // nosotros creíamos que seguía en A
+        Assert.False(await inventario.Retirar(stock.Id, a, autor));
+
+        Assert.Equal(b, Assert.Single(await inventario.Buscar("A1")).UbicacionId);
+        Assert.Equal(["MOVER", "UBICAR"], (await inventario.Movimientos(10)).Select(m => m.Tipo));
     }
 
     [Fact]

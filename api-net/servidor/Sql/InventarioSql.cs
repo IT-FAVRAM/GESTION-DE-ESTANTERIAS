@@ -25,11 +25,13 @@ public class InventarioSql(BaseDatos bd) : IInventario
             autor.Operario, autor.Aproximado, autor.Cuenta,
         });
 
-    public Task Retirar(int existenciaId, Autor autor) =>
-        bd.Ejecutar(CambiosInventario.Retirar, new { existenciaId, autor.Operario, autor.Aproximado, autor.Cuenta });
+    // La condición "sigue en el hueco de origen" va dentro de la propia sentencia (misma transacción que
+    // el histórico): si alguien lo cambió entre la lectura y la escritura, no se toca nada y devuelve false.
+    public async Task<bool> Retirar(int existenciaId, int origenId, Autor autor) =>
+        await bd.Ejecutar(CambiosInventario.Retirar, new { existenciaId, origenId, autor.Operario, autor.Aproximado, autor.Cuenta }) > 0;
 
-    public Task Mover(int existenciaId, int destinoId, Autor autor) =>
-        bd.Ejecutar(CambiosInventario.Mover, new { existenciaId, destinoId, autor.Operario, autor.Aproximado, autor.Cuenta });
+    public async Task<bool> Mover(int existenciaId, int origenId, int destinoId, Autor autor) =>
+        await bd.Ejecutar(CambiosInventario.Mover, new { existenciaId, origenId, destinoId, autor.Operario, autor.Aproximado, autor.Cuenta }) > 0;
 
     // Para que \, % y _ escritos por el usuario se busquen tal cual en el LIKE (ESCAPE '\').
     private static string Literal(string texto) =>

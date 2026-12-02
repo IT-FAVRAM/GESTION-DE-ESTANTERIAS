@@ -17,14 +17,14 @@ public static class CambiosInventario
     public const string Retirar = """
         INSERT INTO Movimiento (Tipo, Articulo, Orden, Origen, Operario, OperarioAprox, Usuario)
         SELECT 'RETIRAR', Articulo, Orden, UbicacionId, @Operario, @Aproximado, @Cuenta
-        FROM Stock WHERE Id = @existenciaId;
-        DELETE FROM Stock WHERE Id = @existenciaId;
+        FROM Stock WHERE Id = @existenciaId AND UbicacionId = @origenId;
+        DELETE FROM Stock WHERE Id = @existenciaId AND UbicacionId = @origenId;
         """;
 
     public const string Mover = """
         INSERT INTO Movimiento (Tipo, Articulo, Orden, Origen, Destino, Operario, OperarioAprox, Usuario)
         SELECT 'MOVER', Articulo, Orden, UbicacionId, @destinoId, @Operario, @Aproximado, @Cuenta
-        FROM Stock WHERE Id = @existenciaId;
-        UPDATE Stock SET UbicacionId = @destinoId WHERE Id = @existenciaId;
+        FROM Stock WHERE Id = @existenciaId AND UbicacionId = @origenId;
+        UPDATE Stock SET UbicacionId = @destinoId WHERE Id = @existenciaId AND UbicacionId = @origenId;
         """;
 }

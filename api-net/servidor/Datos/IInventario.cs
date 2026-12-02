@@ -14,6 +14,8 @@ public interface IInventario
     Task<IReadOnlyList<Movimiento>> Movimientos(int cuantos);
 
     Task Ubicar(PeticionUbicar peticion, Autor autor);
-    Task Retirar(int existenciaId, Autor autor);
-    Task Mover(int existenciaId, int destinoId, Autor autor);
+    /// <summary>Retira la pieza SOLO si sigue en <paramref name="origenId"/>. false = alguien la había cambiado ya.</summary>
+    Task<bool> Retirar(int existenciaId, int origenId, Autor autor);
+    /// <summary>Mueve la pieza SOLO si sigue en <paramref name="origenId"/>. false = alguien la había cambiado ya.</summary>
+    Task<bool> Mover(int existenciaId, int origenId, int destinoId, Autor autor);
 }

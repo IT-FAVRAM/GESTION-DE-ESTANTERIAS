@@ -22,7 +22,8 @@ public class ServicioInventario(IInventario inventario, IFabrica fabrica, Acceso
         var (existencia, origen) = await ExistenciaYHueco(peticion.ExistenciaId);
         var sesion = await acceso.ExigirSeccion(usuario, origen.SeccionCodigo);
 
-        await inventario.Retirar(existencia.Id, await acceso.AutorDe(sesion, existencia.Orden));
+        if (!await inventario.Retirar(existencia.Id, origen.Id, await acceso.AutorDe(sesion, existencia.Orden)))
+            throw CambiadoALaVez;
     }
 
     public async Task Mover(ClaimsPrincipal usuario, PeticionMover peticion)
@@ -37,8 +38,12 @@ public class ServicioInventario(IInventario inventario, IFabrica fabrica, Acceso
         if (origen.EsReproceso != destino.EsReproceso)
             throw ErrorNegocio.Invalido("No se puede mover entre un hueco de reproceso y uno normal: retira y ubica de nuevo.");
 
-        await inventario.Mover(existencia.Id, destino.Id, await acceso.AutorDe(sesion, existencia.Orden));
+        if (!await inventario.Mover(existencia.Id, origen.Id, destino.Id, await acceso.AutorDe(sesion, existencia.Orden)))
+            throw CambiadoALaVez;
     }
+
+    private static ErrorNegocio CambiadoALaVez =>
+        ErrorNegocio.Conflicto("Otra persona acaba de cambiar ese artículo de hueco. Mira dónde está ahora y repite.");
 
     private async Task<HuecoDetalle> Hueco(int id) =>
         await fabrica.Hueco(id) ?? throw ErrorNegocio.NoExiste("El hueco no existe.");
