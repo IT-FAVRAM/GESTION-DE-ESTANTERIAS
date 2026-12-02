@@ -8,6 +8,7 @@ import {
   resolveOperationalActor,
 } from './authz';
 import { canonicalOrderFab, isBareOfPrefix, isOverlongOf } from './ofNormalize';
+import { existeHueco } from './huecosValidos';
 
 const normalize = (value?: string | null) => (value || '').trim().toUpperCase();
 
@@ -33,6 +34,13 @@ const physicalShelfFor = (shelfCode: string, position: string): string => {
   if (n >= 14 && n <= 46) return 'MEC';
   if (n >= 1 && n <= 9) return 'PRE';
   return sc === 'PME' ? 'PRE' : sc;
+};
+
+/** Rechaza un hueco que no existe en la estantería, antes de escribir nada. */
+const assertHuecoExiste = (shelfCode: string, position: string): void => {
+  if (!existeHueco(shelfCode, position)) {
+    throw new functions.https.HttpsError('invalid-argument', `El hueco ${shelfCode} ${position} no existe.`);
+  }
 };
 
 const isSameIdentity = (
@@ -407,6 +415,7 @@ export const shelfOperate = callable.https.onCall(async (data: any, context: any
     if (!position || !articleCode || (!orderFab && !subcontratacion)) {
       throw new functions.https.HttpsError('invalid-argument', 'Datos incompletos para ubicar.');
     }
+    assertHuecoExiste(shelfCode, position);
     const physShelf = physicalShelfFor(shelfCode, position);
     const locationId = `${physShelf}-${position}`;
     const aggregateKey = `${normalize(articleCode)}__${normalize(orderFab)}`;
@@ -482,6 +491,7 @@ export const shelfOperate = callable.https.onCall(async (data: any, context: any
     if (positions.length > 100) {
       throw new functions.https.HttpsError('invalid-argument', 'No se pueden ubicar mas de 100 posiciones en una operacion.');
     }
+    positions.forEach((p: string) => assertHuecoExiste(shelfCode, p));
     // ✅ FIX #2: Validar importe y cantidad (mismo que updateReproceso)
     if (importe !== undefined) {
       if (!isFinite(importe) || importe < 0) {
@@ -757,6 +767,7 @@ export const shelfOperate = callable.https.onCall(async (data: any, context: any
         throw new functions.https.HttpsError('invalid-argument', 'MOVER solo cambia de hueco dentro de la misma estantería.');
       }
       assertActorMayOperateShelf(actor, dest.shelfCode);
+      assertHuecoExiste(dest.shelfCode, dest.position);
     }
     const physShelfOf = (data: any) => normalize(String(data?.locationIds?.[0] || '').split('-')[0]);
     const aggregateKey = `${normalize(articleCode)}__${normalize(orderFab)}`;
@@ -933,6 +944,7 @@ export const shelfOperate = callable.https.onCall(async (data: any, context: any
     }
     assertActorMayOperateShelf(actor, fromShelfCode);
     assertActorMayOperateShelf(actor, toShelfCode);
+    newPositions.forEach((p: string) => assertHuecoExiste(toShelfCode, p));
 
     const aggregateKey = `${normalize(articleCode)}__${normalize(orderFab)}`;
     const aggregateRef = db.collection('itemAggregates').doc(aggregateKey);
