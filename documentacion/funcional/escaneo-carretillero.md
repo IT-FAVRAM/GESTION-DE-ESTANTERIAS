@@ -84,6 +84,6 @@ de `shelfOperate`), que validan permisos y datos como siempre.
 - **Probar con una pistola real en un puesto de prueba**, sobre todo Mecanizado (PRE 014-046), mover entre estanterías y retirar por QR.
 - Hecho (02/12/2026): el servidor rechaza huecos que no existen (`servidor/src/huecosValidos.ts`, 460 huecos; la prueba `huecosServidor.test.ts` avisa si deja de coincidir con la app) en ubicar, ubicar varios, mover y reubicar.
 - Servidor: operario tomado de la sesión, no del cuerpo de la petición (ya era así antes).
-- Reintentos: si la red se corta justo después de ubicar, repetir podría duplicar. Pendiente `opId` en el servidor.
+- Hecho (02/12/2026): reintentos sin duplicar. `shelfOperate` ejecuta una sola vez cada `opId` (`servidor/src/operacionUnica.ts`, marcas en `_ops`, cerrada a clientes) y el QR repite el mismo `opId` hasta que la operación acaba bien (`lib/scan/opIdPendiente.ts`). Pendiente en Firebase: activar una política TTL sobre `_ops.expireAt` (las marcas duran 7 días) al desplegar.
 - Accesibilidad de la ventana de retirar: falta atrapar el foco dentro.
 - Avisos de la pistola ya existentes: el primer carácter de cada ráfaga no se bloquea y la escucha sigue activa con otra ventana encima.

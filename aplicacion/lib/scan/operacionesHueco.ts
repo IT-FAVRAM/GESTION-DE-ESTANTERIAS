@@ -4,6 +4,7 @@ import { getOperationalSession } from '../operationalSession';
 import type { ArticuloEscaneado } from './clasificarEscaneo';
 import type { CodigoHueco } from './codigoHueco';
 import { estanteriaFisica } from './estanteriaFisica';
+import { claveOperacion, opIdDe, opIdTerminada } from './opIdPendiente';
 
 /** Quién hace la operación (lo guarda el servidor en el histórico). */
 export interface Operario {
@@ -35,8 +36,11 @@ export async function colocarEnHueco(
   const sesion = getOperationalSession();
   try {
     const actuales = await buscar(articleCode, orderFab);
+    const clave = (op: string) => claveOperacion(op, articleCode, orderFab, destino.shelfCode, destino.position);
+    const terminada = <T extends { ok?: boolean }>(op: string, r: T): T => { if (r?.ok) opIdTerminada(clave(op)); return r; };
     if (actuales.length === 0) {
-      const r = await inventoryApi.ubicar({ ...base, shelfCode: destino.shelfCode, position: destino.position }, sesion);
+      const r = terminada('ubicar', await inventoryApi.ubicar(
+        { ...base, shelfCode: destino.shelfCode, position: destino.position }, sesion, opIdDe(clave('ubicar'))));
       return r?.ok ? { ok: true, como: 'ubicado' } : { ok: false, motivo: 'el servidor no lo aceptó' };
     }
     if (actuales.length > 1) {
@@ -48,10 +52,10 @@ export async function colocarEnHueco(
     // El destino va con su estantería física (PRE 014-046 vive en MEC); el servidor hace lo mismo en reubicar.
     const fisica = estanteriaFisica(destino.shelfCode, destino.position);
     const r = origen.shelfCode === destino.shelfCode
-      ? await inventoryApi.mover({ ...base, shelfCode: destino.shelfCode, newPositions: [destino.position],
-        newLocations: [{ shelfCode: fisica, position: destino.position }] }, sesion)
-      : await inventoryApi.reubicar({ ...base, shelfCode: origen.shelfCode, fromShelfCode: origen.shelfCode,
-        toShelfCode: destino.shelfCode, newPositions: [destino.position] }, sesion);
+      ? terminada('mover', await inventoryApi.mover({ ...base, shelfCode: destino.shelfCode, newPositions: [destino.position],
+        newLocations: [{ shelfCode: fisica, position: destino.position }] }, sesion, opIdDe(clave('mover'))))
+      : terminada('reubicar', await inventoryApi.reubicar({ ...base, shelfCode: origen.shelfCode, fromShelfCode: origen.shelfCode,
+        toShelfCode: destino.shelfCode, newPositions: [destino.position] }, sesion, opIdDe(clave('reubicar'))));
     return r?.ok ? { ok: true, como: 'movido', desde: huecoDe(origen) } : { ok: false, motivo: 'el servidor no lo aceptó' };
   } catch (error) {
     return { ok: false, motivo: error instanceof Error ? error.message : 'error desconocido' };

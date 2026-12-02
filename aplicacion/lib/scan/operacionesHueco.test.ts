@@ -21,18 +21,29 @@ describe('colocar en un hueco', () => {
 
   it('si no estaba en ningún sitio, lo ubica', async () => {
     expect(await colocarEnHueco(art, sol001, op, async () => [])).toEqual({ ok: true, como: 'ubicado' });
-    expect(api.ubicar).toHaveBeenCalledWith(expect.objectContaining({ shelfCode: 'SOL', position: '001', articleCode: 'A1' }), undefined);
+    expect(api.ubicar).toHaveBeenCalledWith(expect.objectContaining({ shelfCode: 'SOL', position: '001', articleCode: 'A1' }), undefined, expect.any(String));
+  });
+
+  it('si falla y se repite el escaneo, manda el MISMO opId (el servidor no duplica); al acabar bien, uno nuevo', async () => {
+    const otra = { articleCode: 'B2', orderFab: 'OF26-00002' };
+    api.ubicar.mockRejectedValueOnce(new Error('red cortada'));
+    await colocarEnHueco(otra, sol001, op, async () => []);
+    await colocarEnHueco(otra, sol001, op, async () => []);
+    await colocarEnHueco(otra, sol001, op, async () => []);
+    const ids = api.ubicar.mock.calls.map((c) => c[2]);
+    expect(ids[0]).toBe(ids[1]);
+    expect(ids[2]).not.toBe(ids[1]);
   });
 
   it('si estaba en otro hueco de la misma estantería, lo mueve', async () => {
     expect(await colocarEnHueco(art, sol001, op, async () => en('SOL', '005'))).toEqual({ ok: true, como: 'movido', desde: 'SOL 005' });
-    expect(api.mover).toHaveBeenCalledWith(expect.objectContaining({ shelfCode: 'SOL', newPositions: ['001'] }), undefined);
+    expect(api.mover).toHaveBeenCalledWith(expect.objectContaining({ shelfCode: 'SOL', newPositions: ['001'] }), undefined, expect.any(String));
   });
 
   it('mover a un hueco de Mecanizado (PRE 031) manda la estantería física MEC', async () => {
     await colocarEnHueco(art, { shelfCode: 'PRE', position: '031' }, op, async () => en('PRE', '017'));
     expect(api.mover).toHaveBeenCalledWith(
-      expect.objectContaining({ newLocations: [{ shelfCode: 'MEC', position: '031' }] }), undefined);
+      expect.objectContaining({ newLocations: [{ shelfCode: 'MEC', position: '031' }] }), undefined, expect.any(String));
   });
 
   it('una pieza de subcontratación no se ubica con el QR (sin OF no se sabe si ya estaba)', async () => {
@@ -43,7 +54,7 @@ describe('colocar en un hueco', () => {
 
   it('si estaba en otra estantería, lo reubica entre estanterías', async () => {
     await colocarEnHueco(art, sol001, op, async () => en('PRE', '014'));
-    expect(api.reubicar).toHaveBeenCalledWith(expect.objectContaining({ fromShelfCode: 'PRE', toShelfCode: 'SOL', newPositions: ['001'] }), undefined);
+    expect(api.reubicar).toHaveBeenCalledWith(expect.objectContaining({ fromShelfCode: 'PRE', toShelfCode: 'SOL', newPositions: ['001'] }), undefined, expect.any(String));
   });
 
   it('si ya estaba en ese hueco, no hace nada', async () => {

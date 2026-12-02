@@ -9,6 +9,7 @@ import {
 } from './authz';
 import { canonicalOrderFab, isBareOfPrefix, isOverlongOf } from './ofNormalize';
 import { existeHueco } from './huecosValidos';
+import { unaSolaVez } from './operacionUnica';
 
 const normalize = (value?: string | null) => (value || '').trim().toUpperCase();
 
@@ -365,7 +366,10 @@ export const inventoryOperate = callable.https.onCall(async (data: any, context:
   throw new functions.https.HttpsError('invalid-argument', `Unknown op: ${op}`);
 });
 
-export const shelfOperate = callable.https.onCall(async (data: any, context: any) => {
+export const shelfOperate = callable.https.onCall((data: any, context: any) =>
+  unaSolaVez(data, context, () => ejecutarShelfOperate(data, context)));
+
+const ejecutarShelfOperate = async (data: any, context: any) => {
   const actor = await resolveOperationalActor(context, data?.session);
   const op = String(data?.op || '');
   const payload = data?.payload || {};
@@ -1345,7 +1349,7 @@ export const shelfOperate = callable.https.onCall(async (data: any, context: any
   }
 
   throw new functions.https.HttpsError('invalid-argument', `Operacion desconocida: ${op}`);
-});
+};
 
 export const cartOperate = callable.https.onCall(async (data: any, context: any) => {
   const actor = await resolveOperationalActor(context, data?.session);
