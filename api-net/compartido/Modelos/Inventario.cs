@@ -8,7 +8,6 @@ public record Existencia
     public string Articulo { get; init; } = "";
     public string Orden { get; init; } = "";
     public int? Cantidad { get; init; }
-    public decimal? CosteUnitario { get; init; }
     public string? Operario { get; init; }
     public bool OperarioAproximado { get; init; }
     public DateTime UbicadoEn { get; init; }

@@ -22,7 +22,6 @@ public class InventarioSql(BaseDatos bd) : IInventario
         bd.Ejecutar(CambiosInventario.Ubicar, new
         {
             peticion.UbicacionId, peticion.Articulo, peticion.Orden, peticion.Cantidad,
-            CosteCentimos = EnCentimos(peticion.CosteUnitario),
             autor.Operario, autor.Aproximado, autor.Cuenta,
         });
 
@@ -33,9 +32,6 @@ public class InventarioSql(BaseDatos bd) : IInventario
 
     public async Task<bool> Mover(int existenciaId, int origenId, int destinoId, Autor autor) =>
         await bd.Ejecutar(CambiosInventario.Mover, new { existenciaId, origenId, destinoId, autor.Operario, autor.Aproximado, autor.Cuenta }) > 0;
-
-    private static long? EnCentimos(decimal? euros) =>
-        euros is null ? null : (long)Math.Round(euros.Value * 100m, MidpointRounding.AwayFromZero);
 
     // Para que \, % y _ escritos por el usuario se busquen tal cual en el LIKE (ESCAPE '\').
     private static string Literal(string texto) =>

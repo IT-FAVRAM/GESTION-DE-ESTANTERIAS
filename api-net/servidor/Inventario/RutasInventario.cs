@@ -20,7 +20,7 @@ public static class RutasInventario
         lectura.MapGet("/buscar", (string texto, IInventario inventario) => texto.Trim().Length < MinimoBusqueda
             ? throw ErrorNegocio.Invalido($"Escribe al menos {MinimoBusqueda} caracteres.")
             : inventario.Buscar(texto.Trim()));
-        lectura.MapGet("/huecos/{id:int}/existencias", ExistenciasDe);
+        lectura.MapGet("/huecos/{id:int}/existencias", (int id, IInventario inventario) => inventario.EnHueco(id));
 
         // Quién puede operar en cada sección lo decide ServicioInventario; el operario sale de Solmicro.
         var operar = lectura.MapGroup("/inventario");
@@ -33,13 +33,4 @@ public static class RutasInventario
         app.MapGet("/api/posibles-retiradas", (ITrabajo trabajo) => trabajo.PosiblesRetiradas())
             .RequireAuthorization(Permisos.Administrar);
 
-    // El coste de los reprocesos solo lo ven Calidad y administración.
-    private static async Task<IEnumerable<Existencia>> ExistenciasDe(
-        int id, ClaimsPrincipal usuario, IInventario inventario, Acceso acceso)
-    {
-        var existencias = await inventario.EnHueco(id);
-        var sesion = await acceso.SesionDe(usuario);
-
-        return sesion.VeCostes ? existencias : existencias.Select(e => e with { CosteUnitario = null });
-    }
 }

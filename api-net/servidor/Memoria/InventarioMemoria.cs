@@ -16,7 +16,6 @@ public partial class InventarioMemoria(AlmacenMemoria almacen) : IInventario
                 Articulo = peticion.Articulo,
                 Orden = peticion.Orden,
                 Cantidad = peticion.Cantidad,
-                CosteUnitario = peticion.CosteUnitario,
                 Operario = autor.Operario,
                 OperarioAproximado = autor.Aproximado,
                 UbicadoEn = DateTime.Now,

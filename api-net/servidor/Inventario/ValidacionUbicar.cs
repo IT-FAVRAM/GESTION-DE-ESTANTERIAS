@@ -21,16 +21,14 @@ public static class ValidacionUbicar
             throw ErrorNegocio.Invalido("La orden de fabricación es demasiado larga.");
 
         var limpia = peticion with { Articulo = articulo, Orden = orden };
-        return hueco.EsReproceso ? ConReproceso(limpia) : limpia with { Cantidad = null, CosteUnitario = null };
+        return hueco.EsReproceso ? ConReproceso(limpia) : limpia with { Cantidad = null };
     }
 
-    // Los huecos de reproceso de Calidad llevan siempre cantidad, y el coste si se conoce.
+    // Los huecos de reproceso de Calidad llevan siempre cantidad. El WMS no maneja importes.
     private static PeticionUbicar ConReproceso(PeticionUbicar peticion)
     {
         if (peticion.Cantidad is null or <= 0)
             throw ErrorNegocio.Invalido("En un hueco de reproceso hay que indicar la cantidad de piezas.");
-        if (peticion.CosteUnitario < 0)
-            throw ErrorNegocio.Invalido("El coste no puede ser negativo.");
 
         return peticion;
     }

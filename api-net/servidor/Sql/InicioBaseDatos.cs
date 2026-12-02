@@ -15,8 +15,8 @@ public partial class InicioBaseDatos(BaseDatos bd, CatalogoFabrica catalogo, ILo
         await bd.ActivarWal();
 
         // Una base del esquema anterior (operario numérico) no se migra sola: mejor parar que fallar a medias.
-        // Tampoco la del coste en euros decimales (columna Coste), ni una hecha por una API más nueva.
-        var antiguo = await bd.Uno<int>("SELECT COUNT(*) FROM pragma_table_info('Stock') WHERE (name = 'Operario' AND type = 'INTEGER') OR name = 'Coste'");
+        // Tampoco la que guardaba el coste de las piezas (el WMS ya no maneja importes), ni una hecha por una API más nueva.
+        var antiguo = await bd.Uno<int>("SELECT COUNT(*) FROM pragma_table_info('Stock') WHERE (name = 'Operario' AND type = 'INTEGER') OR name IN ('Coste', 'CosteCentimos')");
         if (antiguo > 0)
             throw new InvalidOperationException("La base wms.db es de un esquema anterior: haz copia (VACUUM INTO) y migra o bórrala.");
         if (await bd.Uno<int>("PRAGMA user_version") > VersionEsquema)
@@ -29,7 +29,7 @@ public partial class InicioBaseDatos(BaseDatos bd, CatalogoFabrica catalogo, ILo
         await CopiarCatalogo();
     }
 
-    /// <summary>Sube en 1 cuando cambie el esquema. 1 = coste en céntimos.</summary>
+    /// <summary>Sube en 1 cuando cambie el esquema. 1 = esquema sin coste de piezas.</summary>
     public const int VersionEsquema = 1;
 
     public Task StopAsync(CancellationToken cancelacion) => Task.CompletedTask;

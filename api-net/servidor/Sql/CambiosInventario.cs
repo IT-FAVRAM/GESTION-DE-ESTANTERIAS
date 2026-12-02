@@ -8,8 +8,8 @@ namespace Wms.Servidor.Sql;
 public static class CambiosInventario
 {
     public const string Ubicar = """
-        INSERT INTO Stock (UbicacionId, Articulo, Orden, Cantidad, CosteCentimos, Operario, OperarioAprox, Usuario)
-        VALUES (@UbicacionId, @Articulo, @Orden, @Cantidad, @CosteCentimos, @Operario, @Aproximado, @Cuenta);
+        INSERT INTO Stock (UbicacionId, Articulo, Orden, Cantidad, Operario, OperarioAprox, Usuario)
+        VALUES (@UbicacionId, @Articulo, @Orden, @Cantidad, @Operario, @Aproximado, @Cuenta);
         INSERT INTO Movimiento (Tipo, Articulo, Orden, Destino, Operario, OperarioAprox, Usuario)
         VALUES ('UBICAR', @Articulo, @Orden, @UbicacionId, @Operario, @Aproximado, @Cuenta);
         """;
