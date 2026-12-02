@@ -8,6 +8,7 @@
 
 import React, { useState, useCallback } from 'react';
 import { updateReproceso } from '../../lib/api/reprocesosApi';
+import { useOfLookup } from '../../hooks/useOfLookup';
 
 interface ReprocesosItem {
   presenceId?: string;
@@ -62,6 +63,19 @@ const ReprocesosEditor: React.FC<ReprocesosEditorProps> = ({
     quantity: '0',
   });
   const [savingDraft, setSavingDraft] = useState(false);
+  // Solmicro conoce las piezas de la OF: se sugieren, sin pisar lo que la persona ya haya escrito.
+  const [sugerida, setSugerida] = useState<number | null>(null);
+  useOfLookup(draftItem.orderFab, {
+    onResolved: (article) => {
+      const piezas = article.qFabricar ?? null;
+      setSugerida(piezas);
+      setDraftItem((prev) => ({
+        ...prev,
+        articleCode: prev.articleCode.trim() ? prev.articleCode : article.code,
+        quantity: piezas && (parseFloat(prev.quantity) || 0) === 0 ? String(piezas) : prev.quantity,
+      }));
+    },
+  });
 
   const handleSave = useCallback(
     async (idx: number) => {
@@ -102,6 +116,7 @@ const ReprocesosEditor: React.FC<ReprocesosEditorProps> = ({
 
     if (ok) {
       setDraftItem({ articleCode: '', orderFab: '', quantity: '0' });
+      setSugerida(null);
       onUpdated?.();
     }
   }, [draftItem, onUpdated, position]);
@@ -159,7 +174,9 @@ const ReprocesosEditor: React.FC<ReprocesosEditorProps> = ({
               </label>
               <label className="flex flex-col gap-1.5 rounded-xl border border-cyan-500/30 bg-cyan-500/5 px-3 py-2.5 shadow-[inset_0_0_0_1px_rgba(6,182,212,0.08)] sm:col-span-2">
                 <span className="text-[11px] font-black uppercase tracking-[0.18em] text-cyan-300">Cantidad</span>
-                <span className="text-[10px] text-slate-500">Numero de piezas en la celda</span>
+                <span className="text-[10px] text-slate-500">
+                  {sugerida ? `Solmicro: ${sugerida} piezas en la OF entera. Cámbiala si dejas solo parte.` : 'Numero de piezas en la celda'}
+                </span>
                 <input
                   type="number"
                   inputMode="numeric"
