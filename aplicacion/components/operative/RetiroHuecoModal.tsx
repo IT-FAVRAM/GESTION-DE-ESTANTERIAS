@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import type { LocationItem } from '../../lib/schema/locations';
+import { useAtraparFoco } from '../../hooks/useAtraparFoco';
 import { nombreHueco, type CodigoHueco } from '../../lib/scan/codigoHueco';
 
 interface RetiroHuecoModalProps {
@@ -18,6 +19,7 @@ interface RetiroHuecoModalProps {
 const RetiroHuecoModal: React.FC<RetiroHuecoModalProps> = ({ hueco, items, procesando, onClose }) => {
   // Foco en el diálogo, NO en "Terminar": la pistola acaba cada lectura con Enter y lo pulsaría.
   const dialogo = useRef<HTMLDivElement>(null);
+  useAtraparFoco(dialogo, !!hueco); // antes del efecto de abajo: así recuerda dónde estaba el foco
   useEffect(() => {
     if (!hueco) return;
     dialogo.current?.focus();
