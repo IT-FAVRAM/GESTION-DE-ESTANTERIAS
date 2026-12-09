@@ -611,6 +611,8 @@ export const shelfOperate = callable.https.onCall(async (data: any, context: any
     }
     const positions: string[] = [];
     await db.runTransaction(async (tx) => {
+      // La transacción puede reintentarse: se parte siempre de cero.
+      positions.length = 0;
       // Pre-compute all location refs from presence data
       const presenceLocData = activePresences.map((presence) => {
         const locationId = String(presence.data.locationIds?.[0] || '');
@@ -625,14 +627,23 @@ export const shelfOperate = callable.https.onCall(async (data: any, context: any
         tx.get(aggregateRef),
         ...presenceLocData.map(({ locRef }) => tx.get(locRef)),
         ...presenceLocData.map(({ twinLocRef }) => (twinLocRef ? tx.get(twinLocRef) : Promise.resolve(undefined))),
+        // Se vuelven a leer las presencias DENTRO de la transacción: si otro toque u otro
+        // operario ya las retiró, no se registra una segunda retirada.
+        ...presenceLocData.map(({ presence }) => tx.get(presence.ref)),
       ]);
       const locSnaps = restSnaps.slice(0, presenceLocData.length);
-      const twinSnaps = restSnaps.slice(presenceLocData.length);
+      const twinSnaps = restSnaps.slice(presenceLocData.length, presenceLocData.length * 2);
+      const presenceSnaps = restSnaps.slice(presenceLocData.length * 2);
+      if (!presenceSnaps.some((snap) => snap?.exists && (snap.data() as any)?.active === true)) {
+        throw new functions.https.HttpsError('not-found', 'Articulo no encontrado.');
+      }
       const aggregate = aggregateSnap.exists ? (aggregateSnap.data() as any) : null;
       const removedPresenceIds: string[] = [];
       const pendingItemsByPath = new Map<string, any[]>();
 
       for (let i = 0; i < presenceLocData.length; i++) {
+        const presenceSnap = presenceSnaps[i];
+        if (!presenceSnap?.exists || (presenceSnap.data() as any)?.active !== true) continue;
         const { presence, position, locRef, twinLocRef } = presenceLocData[i];
         const locSnap = locSnaps[i];
         positions.push(position);
@@ -1118,9 +1129,16 @@ export const shelfOperate = callable.https.onCall(async (data: any, context: any
         tx.get(aggregateRef),
         ...validLocData.map(({ locRef }) => tx.get(locRef!)),
         ...twinLocData.map(({ twinLocRef }) => tx.get(twinLocRef!)),
+        // Presencias releídas dentro de la transacción (ver retirar): evita una segunda baja.
+        ...presLocData.map(({ presSnap }) => tx.get(presSnap.ref)),
       ]);
       const locSnaps = restSnaps.slice(0, validLocData.length);
-      const twinSnaps = restSnaps.slice(validLocData.length);
+      const twinSnaps = restSnaps.slice(validLocData.length, validLocData.length + twinLocData.length);
+      const liveBySnapId = new Map<string, boolean>();
+      restSnaps.slice(validLocData.length + twinLocData.length).forEach((snap, idx) => {
+        liveBySnapId.set(presLocData[idx].presSnap.id, Boolean(snap?.exists && (snap.data() as any)?.active === true));
+      });
+      removedFromLocations.length = 0;
       const locSnapByPath = new Map<string, any>();
       for (let i = 0; i < validLocData.length; i++) {
         locSnapByPath.set(validLocData[i].locRef!.path, locSnaps[i]);
@@ -1134,6 +1152,7 @@ export const shelfOperate = callable.https.onCall(async (data: any, context: any
 
       // All writes
       for (const { presSnap, presData, locId, pos, locRef, twinLocRef } of presLocData) {
+        if (!liveBySnapId.get(presSnap.id)) continue;
         if (locRef) {
           const locSnap = locSnapByPath.get(locRef.path);
           if (locSnap?.exists) {
