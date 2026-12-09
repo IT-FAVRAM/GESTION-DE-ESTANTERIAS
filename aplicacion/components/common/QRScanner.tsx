@@ -73,9 +73,9 @@ const QRScanner: React.FC<QRScannerProps> = ({
 
         const [articleCode, orderFab] = parts;
 
-        // Validar que orderFab tiene formato correcto (OF26-XXXXX)
+        // Validar que orderFab tiene formato correcto (OFAA-XXXXX, cualquier año)
         if (!orderFab.match(/^OF26-\d{5}$/)) {
-          throw new Error(`OF inválida: ${orderFab}. Esperado: OF26-XXXXX`);
+          throw new Error(`OF inválida: ${orderFab}. Esperado: OFAA-XXXXX`);
         }
 
         // Validar que articleCode no está vacío
@@ -142,7 +142,7 @@ const QRScanner: React.FC<QRScannerProps> = ({
         {/* Barra informativa */}
         <div className="bg-blue-50 border border-blue-200 rounded-lg px-3 py-2">
           <p className="text-xs text-blue-900 font-bold">Apunta el QR a la cámara</p>
-          <p className="text-xs text-blue-700 mt-1">Formato: ARTICULO | OF26-XXXXX</p>
+          <p className="text-xs text-blue-700 mt-1">Formato: ARTICULO | OFAA-XXXXX</p>
         </div>
 
         {/* Mensaje de error */}

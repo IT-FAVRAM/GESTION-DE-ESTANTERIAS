@@ -430,6 +430,6 @@ const ShelfGridCell: React.FC<ShelfGridCellProps> = ({
   );
 };
 
-export default ShelfGridCell;
+export default React.memo(ShelfGridCell);
 
 

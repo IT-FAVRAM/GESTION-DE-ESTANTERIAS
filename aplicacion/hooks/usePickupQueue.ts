@@ -121,6 +121,8 @@ export const usePickupQueue = ({ subscribe = true }: { subscribe?: boolean } = {
     const setup = async () => {
       try {
         const session = await resolveCurrentAuthSession();
+        // Si el componente se desmontó durante la espera, no abrir un listener que nadie cerraría.
+        if (!isMounted) return;
         const canReadQueue =
           session.authMethod === 'guest' ||
           session.role === 'CARRETILLERO' ||

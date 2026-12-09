@@ -300,11 +300,7 @@ export const useGlobalSearchWithCache = (
         setIsCached(false);
         setCacheAge(null);
 
-        // Actualizar caché
-        try {
-          localStorage.setItem('wms-items-cache', JSON.stringify(items));
-          localStorage.setItem('wms-items-cache-timestamp', new Date().toISOString());
-        } catch { /* cache full, ignore */ }
+        // La caché offline la mantiene solo bidirectionalSync: aquí no se pisa con resultados parciales.
       } catch (err) {
         console.warn('[useGlobalSearchWithCache] Online search failed, trying cache', err);
         // Fallback a caché offline

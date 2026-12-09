@@ -459,7 +459,7 @@ const Block = React.memo(({
 const ShelfGrid: React.FC<ShelfGridProps> = ({
   locations,
   shelfDef,
-  onCellPress,
+  onCellPress: onCellPressProp,
   selectedPositions = [],
   highlightedPositions = [],
   highlightedItemKey = null,
@@ -481,6 +481,16 @@ const ShelfGrid: React.FC<ShelfGridProps> = ({
   const [collapsedSections, setCollapsedSections] = useState<Set<string>>(new Set());
   const [activeMobileBlockIdx, setActiveMobileBlockIdx] = useState(0);
   const gridContainerRef = useRef<HTMLDivElement>(null);
+
+  // El padre pasa una función nueva en cada render: se estabiliza para que React.memo
+  // de las celdas sirva de algo. Sigue siendo undefined cuando la rejilla es solo de lectura.
+  const onCellPressRef = useRef(onCellPressProp);
+  onCellPressRef.current = onCellPressProp;
+  const hasCellPress = Boolean(onCellPressProp);
+  const onCellPress = useMemo(
+    () => (hasCellPress ? (loc: ShelfLocationState) => onCellPressRef.current?.(loc) : undefined),
+    [hasCellPress],
+  );
 
   // Reset navigation index when the shelf changes + restaurar colapso guardado
   useEffect(() => {
