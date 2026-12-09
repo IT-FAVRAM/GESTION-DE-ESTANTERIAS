@@ -57,7 +57,7 @@ const getAddedLocationItems = (beforeData: any, afterData: any) => {
   return afterItems.filter((item: any) => !beforeKeys.has(`${normalize(item?.articleCode)}__${normalize(item?.orderFab)}__${normalize(item?.locatedAt)}`));
 };
 
-export const checkStaleItems = functions.pubsub.schedule('every day 02:00').timeZone('Europe/Madrid').onRun(async () => {
+export const checkStaleItems = functions.runWith({ timeoutSeconds: 300 }).pubsub.schedule('every day 02:00').timeZone('Europe/Madrid').onRun(async () => {
   const BATCH_SIZE = 500;
   let lastDoc: FirebaseFirestore.QueryDocumentSnapshot | null = null;
   let allItemDocs: FirebaseFirestore.QueryDocumentSnapshot[] = [];
@@ -100,17 +100,28 @@ export const checkStaleItems = functions.pubsub.schedule('every day 02:00').time
     usersBySection.set(section, await getUsersByEmails(emails));
   }));
 
-  for (const { doc: itemDoc, item, shelfCode, section, locatedAtMs } of staleItems) {
+  // UN solo aviso por sección con el resumen (antes uno por artículo: un jefe podía recibir
+  // decenas de avisos seguidos y la función agotaba el tiempo enviándolos uno a uno).
+  const MAX_LISTED = 3;
+  const MAX_BATCH_WRITES = 400;
+  for (const section of uniqueSections) {
+    const entries = staleItems.filter((s) => s.section === section).sort((a, b) => a.locatedAtMs - b.locatedAtMs);
     const userDocs = usersBySection.get(section) || [];
+    const oldestDays = Math.floor((now - entries[0].locatedAtMs) / (1000 * 60 * 60 * 24));
+    const listed = entries.slice(0, MAX_LISTED).map((e) => `${e.item.articleCode || 'Articulo'} ${e.item.orderFab || ''}`.trim()).join(', ');
+    const more = entries.length > MAX_LISTED ? ` y ${entries.length - MAX_LISTED} más` : '';
     const notificationResult = await sendPushToUsers(userDocs, {
-      title: 'Articulo estancado en estanteria',
-      body: `${item.articleCode || 'Articulo'} ${item.orderFab || ''} lleva ${Math.floor((now - locatedAtMs) / (1000 * 60 * 60 * 24))} dias en ${Array.isArray(item.locationIds) ? item.locationIds.join(', ') : shelfCode}`.trim(),
-      data: { type: 'STALE_ITEM_ALERT', shelfCode, articleCode: String(item.articleCode || ''), orderFab: String(item.orderFab || '') },
+      title: `${entries.length} articulo${entries.length === 1 ? '' : 's'} estancado${entries.length === 1 ? '' : 's'} en ${section}`,
+      body: `El más antiguo lleva ${oldestDays} dias. ${listed}${more}.`,
+      data: { type: 'STALE_ITEM_ALERT', section, count: String(entries.length) },
     });
-    if (notificationResult.successCount > 0 || userDocs.length === 0) {
-      await itemDoc.ref.update({ lastAlertAt: new Date(now).toISOString() });
-      notifiedItems += 1;
+    if (notificationResult.successCount === 0 && userDocs.length > 0) continue;
+    for (let start = 0; start < entries.length; start += MAX_BATCH_WRITES) {
+      const batch = admin.firestore().batch();
+      entries.slice(start, start + MAX_BATCH_WRITES).forEach((e) => batch.update(e.doc.ref, { lastAlertAt: new Date(now).toISOString() }));
+      await batch.commit();
     }
+    notifiedItems += entries.length;
   }
 
   return { notifiedItems };

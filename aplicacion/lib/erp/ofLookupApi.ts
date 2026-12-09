@@ -98,6 +98,19 @@ const isFreshResult = (data: ErpOfLookupDoc): boolean => {
   return age >= 0 && age < CACHE_TTL_MS;
 };
 
+/** Tiempo máximo para leer o escribir la petición en Firestore (sin red no se resuelve nunca). */
+const FIRESTORE_STEP_TIMEOUT_MS = 10_000;
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('Sin respuesta de la base de datos.')), ms);
+    promise.then(
+      (value) => { clearTimeout(timer); resolve(value); },
+      (error) => { clearTimeout(timer); reject(error); },
+    );
+  });
+}
+
 /**
  * Busca el artículo de una OF.
  *
@@ -116,7 +129,7 @@ export async function lookupArticleByOf(
 
   try {
     // 1. ¿Lo tenemos ya cacheado y fresco?
-    const snap = await getDoc(ref);
+    const snap = await withTimeout(getDoc(ref), FIRESTORE_STEP_TIMEOUT_MS);
     const existing = snap.exists() ? (snap.data() as ErpOfLookupDoc) : null;
 
     if (existing && isFreshResult(existing)) {
@@ -130,7 +143,7 @@ export async function lookupArticleByOf(
       existing?.status === 'pending' && Date.now() - toMillis(existing.requestedAt) < STALE_PENDING_MS;
 
     if (!pendingInFlight) {
-      await setDoc(
+      await withTimeout(setDoc(
         ref,
         {
           of,
@@ -139,7 +152,7 @@ export async function lookupArticleByOf(
           requestedBy: auth.currentUser?.uid ?? null,
         },
         { merge: true },
-      );
+      ), FIRESTORE_STEP_TIMEOUT_MS);
     }
 
     // 3. Esperar a que el bridge resuelva.

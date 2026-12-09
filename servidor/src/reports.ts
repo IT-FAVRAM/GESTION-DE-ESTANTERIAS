@@ -20,11 +20,14 @@ const CLOSE_ACTIONS = new Set(['RETIRAR', 'RETIRAR_DE_UBICACION']);
 
 export const leadTimeReporting = callable.https.onCall(async (_data: any, context: any) => {
   await requireAllowedRoles(context, ['ADMIN', 'SUPERADMIN', 'JEFE_SECCION']);
-  const historySnapshot = await admin.firestore().collection('history').orderBy('timestamp', 'asc').limit(8000).get();
+  // Los 8000 eventos MÁS RECIENTES (antes eran los más antiguos y los indicadores se quedaban
+  // congelados en datos viejos), puestos en orden cronológico para emparejar entrada y salida.
+  const historySnapshot = await admin.firestore().collection('history').orderBy('timestamp', 'desc').limit(8000).get();
+  const historyDocsAsc = historySnapshot.docs.slice().reverse();
   const openCycles = new Map<string, { startedAt: number; shelfCode: string }>();
   const bySection = new Map<string, { totalDays: number; count: number }>();
   const byShelf = new Map<string, { totalDays: number; count: number }>();
-  historySnapshot.docs.forEach((doc: any) => {
+  historyDocsAsc.forEach((doc: any) => {
     const entry = doc.data() || {};
     const action = normalize(entry.action);
     const articleCode = normalize(entry.articleCode);
