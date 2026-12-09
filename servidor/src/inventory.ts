@@ -8,6 +8,7 @@ import {
   resolveOperationalActor,
 } from './authz';
 import { canonicalOrderFab, isBareOfPrefix, isOverlongOf } from './ofNormalize';
+import { unaSolaVez } from './operacionUnica';
 
 const normalize = (value?: string | null) => (value || '').trim().toUpperCase();
 
@@ -358,7 +359,12 @@ export const inventoryOperate = callable.https.onCall(async (data: any, context:
 });
 
 export const shelfOperate = callable.https.onCall(async (data: any, context: any) => {
+  // Primero se autentica; la marca de "una sola vez" usa esa identidad ya validada.
   const actor = await resolveOperationalActor(context, data?.session);
+  return unaSolaVez(data, actor.uid, () => ejecutarShelfOperate(data, actor));
+});
+
+const ejecutarShelfOperate = async (data: any, actor: Awaited<ReturnType<typeof resolveOperationalActor>>) => {
   const op = String(data?.op || '');
   const payload = data?.payload || {};
   const shelfCode = normalize(payload?.shelfCode || actor.assignedShelf);
@@ -1344,7 +1350,7 @@ export const shelfOperate = callable.https.onCall(async (data: any, context: any
   }
 
   throw new functions.https.HttpsError('invalid-argument', `Operacion desconocida: ${op}`);
-});
+};
 
 export const cartOperate = callable.https.onCall(async (data: any, context: any) => {
   const actor = await resolveOperationalActor(context, data?.session);
