@@ -6,7 +6,7 @@
  * Las muestra agrupadas por sección y ordenadas por llegada.
  */
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   collection,
   onSnapshot,
@@ -111,12 +111,22 @@ export const usePickupQueue = ({ subscribe = true }: { subscribe?: boolean } = {
   const [completedRequests, setCompletedRequests] = useState<PickupRequest[]>([]);
   const [loading, setLoading] = useState(subscribe);
   const [error, setError] = useState<string | null>(null);
+  // Reapertura del listener tras un error (corte de red, permisos aún sin token...).
+  const [queueRetry, setQueueRetry] = useState(0);
+  const queueAttemptsRef = useRef(0);
 
   // ─── Real-time subscription to pending requests ───
   useEffect(() => {
     if (!subscribe) return;
     let isMounted = true;
     let unsubscribe: (() => void) | null = null;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    const scheduleReopen = () => {
+      if (retryTimer) return;
+      const delayMs = Math.min(30_000, 2_000 * 2 ** Math.min(queueAttemptsRef.current, 4));
+      queueAttemptsRef.current += 1;
+      retryTimer = setTimeout(() => setQueueRetry((n) => n + 1), delayMs);
+    };
 
     const setup = async () => {
       try {
@@ -163,6 +173,7 @@ export const usePickupQueue = ({ subscribe = true }: { subscribe?: boolean } = {
               }
             });
 
+            queueAttemptsRef.current = 0;
             setPendingRequests(pending);
             setCompletedRequests(completed);
             setLoading(false);
@@ -173,6 +184,7 @@ export const usePickupQueue = ({ subscribe = true }: { subscribe?: boolean } = {
             console.error('[usePickupQueue] Listener error:', err);
             setError('Error cargando solicitudes');
             setLoading(false);
+            scheduleReopen();
           }
         );
       } catch (err) {
@@ -180,6 +192,7 @@ export const usePickupQueue = ({ subscribe = true }: { subscribe?: boolean } = {
         console.error('[usePickupQueue] Setup error:', err);
         setError('Error cargando solicitudes');
         setLoading(false);
+        scheduleReopen();
       }
     };
 
@@ -187,9 +200,10 @@ export const usePickupQueue = ({ subscribe = true }: { subscribe?: boolean } = {
 
     return () => {
       isMounted = false;
+      if (retryTimer) clearTimeout(retryTimer);
       if (unsubscribe) unsubscribe();
     };
-  }, [subscribe]);
+  }, [subscribe, queueRetry]);
 
   // ─── Grouped by section ───
   const groupedPending = useMemo((): GroupedPickups[] => {

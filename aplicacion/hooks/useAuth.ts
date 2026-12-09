@@ -195,13 +195,11 @@ const getDeviceConfig = async (deviceId: string): Promise<DeviceDoc | null> => {
     };
   }
 
-  try {
-    const result = await fetchDeviceConfig(deviceId);
-    if (result.exists && result.device) return result.device;
-    return null;
-  } catch {
-    return null;
-  }
+  // null = el servidor respondió que el dispositivo NO está registrado. Un fallo de red o del
+  // servidor se lanza como error: quien llama no debe confundirlo con "no registrado".
+  const result = await fetchDeviceConfig(deviceId);
+  if (result.exists && result.device) return result.device;
+  return null;
 };
 
 // Retry helper con backoff exponencial
@@ -273,12 +271,31 @@ export const useAuth = () => {
   // Flag: true after onAuthStateChanged fires at least once (auth resolved)
   const [authResolved, setAuthResolved] = useState(false);
 
+  // Se incrementa para volver a consultar el dispositivo tras un fallo de red.
+  const [detectRetry, setDetectRetry] = useState(0);
+
   useEffect(() => {
     if (!authResolved) return;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    let cancelled = false;
 
     const detectMode = async () => {
       const existingSession = readGuestSession<GuestSession>();
-      const deviceConfig = await getDeviceConfig(deviceId);
+      let deviceConfig: DeviceDoc | null;
+      try {
+        deviceConfig = await getDeviceConfig(deviceId);
+      } catch (error) {
+        if (cancelled) return;
+        // Corte de red o servidor sin responder: NO significa "dispositivo no registrado".
+        // Se conserva la sesión (un kiosko ya confirmado sigue funcionando) y se reintenta
+        // con espera creciente hasta que haya respuesta.
+        console.warn('[useAuth] No se pudo consultar el dispositivo; se reintenta', error);
+        const delayMs = Math.min(30_000, 2_000 * 2 ** Math.min(detectRetry, 4));
+        retryTimer = setTimeout(() => setDetectRetry((n) => n + 1), delayMs);
+        setState((prev) => ({ ...prev, loading: false, deviceMode: prev.deviceMode === 'loading' ? 'admin' : prev.deviceMode }));
+        return;
+      }
+      if (cancelled) return;
 
       // Un usuario autenticado con email (CALIDAD / JEFE_SECCION / ADMIN / ...) NUNCA
       // debe ser reclasificado por el tipo de dispositivo. Su rol proviene de su ficha
@@ -412,7 +429,11 @@ export const useAuth = () => {
       }));
     };
     detectMode();
-  }, [deviceId, authResolved]);
+    return () => {
+      cancelled = true;
+      if (retryTimer) clearTimeout(retryTimer);
+    };
+  }, [deviceId, authResolved, detectRetry]);
 
   useEffect(() => {
     // Cada instancia de useAuth mantiene su PROPIA suscripción a onAuthStateChanged.
@@ -421,7 +442,10 @@ export const useAuth = () => {
     // se quedaban con loading=true para siempre → botones deshabilitados / login
     // imposible. Múltiples listeners de onAuthStateChanged son seguros: cada uno
     // actualiza su propio estado con el mismo usuario.
+    let anonRetryTimer: ReturnType<typeof setTimeout> | null = null;
+    let anonAttempts = 0;
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
+        if (user) anonAttempts = 0;
         if (!user || user.isAnonymous) {
           const session = readGuestSession<GuestSession>();
           // Only apply a guest session that has been confirmed by detectMode via backend.
@@ -457,9 +481,18 @@ export const useAuth = () => {
             try {
               await signInAnonymously(auth);
               return; // re-fires onAuthStateChanged with the anonymous user
-            } catch {
+            } catch (anonError) {
               // Anonymous auth disabled: fall through and mark resolved so the app
               // can degrade to the login screen.
+              // Si fue un corte de red, se vuelve a intentar sola con espera creciente: antes el
+              // kiosko se quedaba en el login hasta que alguien pulsaba F5.
+              const authCode = (anonError as { code?: string } | null)?.code;
+              if (authCode === 'auth/network-request-failed' || authCode === 'auth/internal-error') {
+                anonAttempts += 1;
+                const delayMs = Math.min(30_000, 2_000 * 2 ** Math.min(anonAttempts, 4));
+                if (anonRetryTimer) clearTimeout(anonRetryTimer);
+                anonRetryTimer = setTimeout(() => { void signInAnonymously(auth).catch(() => undefined); }, delayMs);
+              }
             }
           }
 
@@ -519,7 +552,10 @@ export const useAuth = () => {
         }));
     });
 
-    return () => unsubscribe();
+    return () => {
+      if (anonRetryTimer) clearTimeout(anonRetryTimer);
+      unsubscribe();
+    };
   }, []);
 
   useEffect(() => {
