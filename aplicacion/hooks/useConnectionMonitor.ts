@@ -138,6 +138,12 @@ export const useConnectionMonitor = ({
 
       setIsOnline(true);
 
+      // Con la red mala, los envíos pendientes salen YA: no esperan a que se escriba el estado
+      // (un setDoc sin confirmar del servidor puede tardar mucho).
+      void drainOfflineQueue().catch((drainErr) => {
+        console.error('[useConnectionMonitor] Failed to drain offline queue on reconnect:', drainErr);
+      });
+
       // Write status BEFORE clearing the stored start time so the duration is
       // not lost if the write fails or the browser crashes mid-operation.
       await writeStatus({
@@ -153,12 +159,6 @@ export const useConnectionMonitor = ({
         await writeLog('CONNECTED', offlineDurationMs !== undefined ? { offlineDurationMs } : {});
       }
 
-      // Drain any queued offline operations now that we're back online
-      try {
-        await drainOfflineQueue();
-      } catch (drainErr) {
-        console.error('[useConnectionMonitor] Failed to drain offline queue on reconnect:', drainErr);
-      }
     };
 
     window.addEventListener('offline', handleOffline);

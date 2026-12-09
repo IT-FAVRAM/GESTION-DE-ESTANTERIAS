@@ -8,7 +8,7 @@ import { collection, onSnapshot } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { inventoryApi } from '../lib/api/inventoryApi';
 import { parseCallableError } from '../lib/callableError';
-import { enqueueOfflineOperation } from '../lib/offline/offlineQueue';
+import { enqueueOfflineOperation, newOperationId, runOrQueue } from '../lib/offline/offlineQueue';
 import { getOperationalSession } from '../lib/operationalSession';
 import { resolveCurrentAuthSession } from '../domain/auth/authSessionResolver';
 import { applyUbicar, applyUbicarMulti, applyRetirar, applyRetirarDeUbicacion, applyMover } from '../lib/optimistic/shelfOptimisticUpdates';
@@ -65,6 +65,10 @@ export const useShelf = (shelfCode: string): UseShelfReturn => {
   const [locations, setLocations] = useState<ShelfLocationState[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setErrorState] = useState<string | null>(null);
+  // Reapertura de listeners caídos (ver el efecto de suscripción más abajo).
+  const [listenerRetry, setListenerRetry] = useState(0);
+  const listenerAttemptsRef = useRef(0);
+  const lastListenedShelfRef = useRef<string | null>(null);
   const lastErrorRef = useRef<string | null>(null);
   const setError = useCallback((msg: string | null) => {
     lastErrorRef.current = msg;
@@ -110,14 +114,31 @@ export const useShelf = (shelfCode: string): UseShelfReturn => {
     // Limpiar datos de la estantería anterior inmediatamente al cambiar de shelf.
     // Sin esto, los datos de PRE-005 quedan visibles en MEC, REP, etc. hasta
     // que llega el nuevo snapshot — el usuario ve el mismo artículo en todas.
-    setLocations([]);
-    setLoading(true);
-    setError(null);
+    // Al REABRIR el listener tras un error (misma estantería) no se vacía la pantalla: se
+    // siguen viendo los últimos datos hasta que llegue el nuevo snapshot.
+    const sameShelfAsBefore = lastListenedShelfRef.current === shelfCode;
+    lastListenedShelfRef.current = shelfCode;
+    if (!sameShelfAsBefore) {
+      setLocations([]);
+      setLoading(true);
+      setError(null);
+    }
 
     if (!shelfCode) {
       setLoading(false);
       return;
     }
+
+    // Un listener que falla (p. ej. permisos mientras el token aún no está listo, o un corte de
+    // red) queda muerto para siempre: se vuelve a abrir solo con espera creciente.
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    const scheduleReopen = () => {
+      if (retryTimer) return;
+      const delayMs = Math.min(30_000, 2_000 * 2 ** Math.min(listenerAttemptsRef.current, 4));
+      listenerAttemptsRef.current += 1;
+      retryTimer = setTimeout(() => setListenerRetry((n) => n + 1), delayMs);
+    };
+    const markListenerHealthy = () => { listenerAttemptsRef.current = 0; };
 
     // HOTFIX: PRE y MEC están separados. Cuando sea PRE, combina datos de ambos.
     // Dos suscripciones INDEPENDIENTES (no anidadas): anidar onSnapshot creaba un
@@ -177,25 +198,28 @@ export const useShelf = (shelfCode: string): UseShelfReturn => {
 
       const preUnsub = onSnapshot(
         preRef,
-        (snapshot) => { preLocs = mapSnapshot(snapshot, 'PRE'); preReady = true; recombine(); },
+        (snapshot) => { preLocs = mapSnapshot(snapshot, 'PRE'); preReady = true; markListenerHealthy(); recombine(); },
         (err) => {
           console.error(`[useShelf] Error on shelf PRE:`, err);
           setError('Error cargando datos de PRENSAS');
           setLoading(false);
+          scheduleReopen();
         },
       );
 
       const mecUnsub = onSnapshot(
         mecRef,
-        (snapshot) => { mecLocs = mapSnapshot(snapshot, 'MEC'); mecReady = true; recombine(); },
+        (snapshot) => { mecLocs = mapSnapshot(snapshot, 'MEC'); mecReady = true; markListenerHealthy(); recombine(); },
         (err) => {
           console.error(`[useShelf] Error on shelf MEC:`, err);
           setError('Error cargando datos de MECANIZADO');
           setLoading(false);
+          scheduleReopen();
         },
       );
 
       return () => {
+        if (retryTimer) clearTimeout(retryTimer);
         preUnsub();
         mecUnsub();
       };
@@ -224,6 +248,7 @@ export const useShelf = (shelfCode: string): UseShelfReturn => {
           if (!Number.isNaN(numA) && !Number.isNaN(numB)) return numA - numB;
           return a.position.localeCompare(b.position);
         });
+        markListenerHealthy();
         setLocations(locs);
         setLoading(false);
         setError(null);
@@ -232,10 +257,14 @@ export const useShelf = (shelfCode: string): UseShelfReturn => {
         console.error(`[useShelf] Error on shelf ${shelfCode}:`, err);
         setError('Error cargando datos de la estanteria');
         setLoading(false);
+        scheduleReopen();
       },
     );
-    return () => unsubscribe();
-  }, [shelfCode]);
+    return () => {
+      if (retryTimer) clearTimeout(retryTimer);
+      unsubscribe();
+    };
+  }, [shelfCode, listenerRetry]);
 
   // ── Operations ───────────────────────────────────────────────────────────
 
@@ -292,8 +321,10 @@ export const useShelf = (shelfCode: string): UseShelfReturn => {
         return false;
       }
       const session = getOperationalSession();
+      const ubicarPayload = { shelfCode: targetShelf, articleCode, orderFab, position, operarioId, operarioName, ...(subcontratacion ? { subcontratacion: true } : {}) };
+      const ubicarOpId = newOperationId();
       if (!navigator.onLine) {
-        enqueueOfflineOperation('UBICAR', { shelfCode: targetShelf, articleCode, orderFab, position, operarioId, operarioName, subcontratacion }, session);
+        enqueueOfflineOperation('UBICAR', ubicarPayload, session, ubicarOpId);
         // Offline: apply optimistic update since onSnapshot won't fire
         setLocations((prev) => applyUbicar(prev, targetShelf, articleCode, orderFab, position, operarioId, operarioName, undefined, undefined, undefined, subcontratacion));
         return true;
@@ -301,7 +332,13 @@ export const useShelf = (shelfCode: string): UseShelfReturn => {
 
       // Online: NO optimistic update — onSnapshot fires automatically and is the single source of truth.
       // Applying a manual setLocations here would add the item twice (once optimistically, once from snapshot).
-      const ubicarResult = await inventoryApi.ubicar({ shelfCode: targetShelf, articleCode, orderFab, position, operarioId, operarioName, ...(subcontratacion ? { subcontratacion: true } : {}) }, session);
+      // Si la red falla a mitad, la operación queda en la cola con el mismo opId (no se duplica).
+      const ubicarOutcome = await runOrQueue('UBICAR', ubicarPayload, session, (opId) => inventoryApi.ubicar(ubicarPayload, session, opId), ubicarOpId);
+      if (ubicarOutcome === null) {
+        setLocations((prev) => applyUbicar(prev, targetShelf, articleCode, orderFab, position, operarioId, operarioName, undefined, undefined, undefined, subcontratacion));
+        return true;
+      }
+      const ubicarResult = ubicarOutcome;
       if (!ubicarResult?.ok) {
         throw new Error(`Fallo al guardar artículo en Firestore: ${ubicarResult?.ok === false ? 'backend rechazó la operación' : 'sin respuesta del servidor'}`);
       }
@@ -357,7 +394,13 @@ export const useShelf = (shelfCode: string): UseShelfReturn => {
       // Online: NO optimistic update — onSnapshot fires automatically and is the single source of truth.
       // Applying setLocations here would add items twice (once optimistically, once from snapshot).
       for (const [s, ps] of Object.entries(positionsByShelf)) {
-        const ubicarMultiResult = await inventoryApi.ubicarMulti({ shelfCode: s, articleCode, orderFab, positions: ps, operarioId, operarioName, importe, cantidad, ...(subcontratacion ? { subcontratacion: true } : {}) }, session);
+        const multiPayload = { shelfCode: s, articleCode, orderFab, positions: ps, operarioId, operarioName, importe, cantidad, ...(subcontratacion ? { subcontratacion: true } : {}) };
+        const multiOutcome = await runOrQueue('UBICAR_MULTI', multiPayload, session, (opId) => inventoryApi.ubicarMulti(multiPayload, session, opId));
+        if (multiOutcome === null) {
+          setLocations((prev) => applyUbicarMulti(prev, s, articleCode, orderFab, ps, operarioId, operarioName, importe, cantidad, undefined, subcontratacion));
+          continue;
+        }
+        const ubicarMultiResult = multiOutcome;
         if (!ubicarMultiResult?.ok) {
           throw new Error(`Fallo al ubicar múltiple en ${s}: ${ubicarMultiResult?.ok === false ? 'backend rechazó la operación' : 'sin respuesta del servidor'}`);
         }
@@ -407,12 +450,26 @@ export const useShelf = (shelfCode: string): UseShelfReturn => {
       // Online: NO optimistic update — onSnapshot fires automatically and is the single source of truth.
       // Applying setLocations here would remove items twice (once optimistically, once from snapshot).
       let totalPositions: string[] = [];
+      let retirarQueued = false;
       for (const s of shelves) {
-        const retirarResult = await inventoryApi.retirar({ shelfCode: s, articleCode, orderFab, operarioId, operarioName }, session);
+        const retirarPayload = { shelfCode: s, articleCode, orderFab, operarioId, operarioName };
+        const retirarOutcome = await runOrQueue('RETIRAR', retirarPayload, session, (opId) => inventoryApi.retirar(retirarPayload, session, opId));
+        if (retirarOutcome === null) {
+          retirarQueued = true;
+          continue;
+        }
+        const retirarResult = retirarOutcome;
         if (!retirarResult?.ok) {
           throw new Error(`Fallo al retirar artículo de ${s}: ${retirarResult?.ok === false ? 'backend rechazó la operación' : 'sin respuesta del servidor'}`);
         }
         if (retirarResult.positions) totalPositions = [...totalPositions, ...retirarResult.positions];
+      }
+
+      if (retirarQueued) {
+        // Alguna estantería quedó en la cola por falta de red: se refleja ya en pantalla.
+        const queuedResult = applyRetirar(previousLocations, articleCode, orderFab);
+        setLocations(queuedResult.next);
+        totalPositions = [...new Set([...totalPositions, ...queuedResult.positions])];
       }
 
       return { success: true, positions: totalPositions };
@@ -450,7 +507,13 @@ export const useShelf = (shelfCode: string): UseShelfReturn => {
 
       // Online: NO optimistic update — onSnapshot fires automatically and is the single source of truth.
       // The item would disappear twice (once optimistically, once from snapshot) causing ghost selections.
-      const retirarUbicResult = await inventoryApi.retirarDeUbicacion({ shelfCode: targetShelf, articleCode, orderFab, position, operarioId, operarioName, ...(presenceId ? { presenceId } : {}) }, session);
+      const retirarUbicPayload = { shelfCode: targetShelf, articleCode, orderFab, position, operarioId, operarioName, ...(presenceId ? { presenceId } : {}) };
+      const retirarUbicOutcome = await runOrQueue('RETIRAR_DE_UBICACION', retirarUbicPayload, session, (opId) => inventoryApi.retirarDeUbicacion(retirarUbicPayload, session, opId));
+      if (retirarUbicOutcome === null) {
+        setLocations(applyRetirarDeUbicacion(locations, articleCode, orderFab, position, presenceId).next);
+        return { success: true, position };
+      }
+      const retirarUbicResult = retirarUbicOutcome;
       if (!retirarUbicResult?.ok) {
         throw new Error(`Fallo al retirar artículo de ubicación en Firestore: ${retirarUbicResult?.ok === false ? 'backend rechazó la operación' : 'sin respuesta del servidor'}`);
       }
@@ -519,7 +582,13 @@ export const useShelf = (shelfCode: string): UseShelfReturn => {
       }
 
       // Online: NO optimistic update — onSnapshot fires automatically and is the single source of truth.
-      const moverResult = await inventoryApi.mover({ shelfCode, articleCode, orderFab, newPositions: normalizedPositions, ...payloadExtra, operarioId, operarioName }, session);
+      const moverPayload = { shelfCode, articleCode, orderFab, newPositions: normalizedPositions, ...payloadExtra, operarioId, operarioName };
+      const moverOutcome = await runOrQueue('MOVER', moverPayload, session, (opId) => inventoryApi.mover(moverPayload, session, opId));
+      if (moverOutcome === null) {
+        setLocations((prev) => applyMover(prev, shelfCode, articleCode, orderFab, normalizedPositions, operarioId, operarioName));
+        return true;
+      }
+      const moverResult = moverOutcome;
       if (!moverResult?.ok) {
         throw new Error(`Fallo al mover artículo en Firestore: ${moverResult?.ok === false ? 'backend rechazó la operación' : 'sin respuesta del servidor'}`);
       }

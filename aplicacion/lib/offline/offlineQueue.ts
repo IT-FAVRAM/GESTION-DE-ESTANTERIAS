@@ -24,6 +24,8 @@ export interface OfflineQueueEntry<T extends OfflineOperationType = OfflineOpera
   type: T;
   payload: OfflinePayloadByType[T];
   session?: OperationalSession;
+  /** Identificador fijo de la operación: el servidor la ejecuta una sola vez aunque se repita el envío. */
+  opId?: string;
   createdAt: string;
   attempts: number;
   status: 'pending' | 'syncing' | 'retryable' | 'conflict';
@@ -95,9 +97,25 @@ const loadQueue = (): OfflineQueueEntry[] => {
   }
 };
 
-const saveQueue = (queue: OfflineQueueEntry[]) => {
-  if (!hasBrowser()) return;
-  localStorage.setItem(QUEUE_KEY, JSON.stringify(queue));
+/** Devuelve false si no cabe en el almacenamiento (la cola NO se guardó). */
+const saveQueue = (queue: OfflineQueueEntry[]): boolean => {
+  if (!hasBrowser()) return true;
+  const json = JSON.stringify(queue);
+  try {
+    localStorage.setItem(QUEUE_KEY, json);
+    return true;
+  } catch {
+    // Sin espacio: la caché de artículos se puede regenerar, la cola no.
+    try {
+      localStorage.removeItem('wms-items-cache');
+      localStorage.removeItem('wms-items-cache-timestamp');
+      localStorage.setItem(QUEUE_KEY, json);
+      return true;
+    } catch (e) {
+      console.error('[offlineQueue] No se pudo guardar la cola (almacenamiento lleno)', e);
+      return false;
+    }
+  }
 };
 
 const loadState = (): OfflineQueueState => {
@@ -113,7 +131,11 @@ const loadState = (): OfflineQueueState => {
 
 const saveState = (state: OfflineQueueState) => {
   if (!hasBrowser()) return;
-  localStorage.setItem(STATE_KEY, JSON.stringify(state));
+  try {
+    localStorage.setItem(STATE_KEY, JSON.stringify(state));
+  } catch (e) {
+    console.warn('[offlineQueue] No se pudo guardar el estado de la cola', e);
+  }
 };
 
 // Cross-tab lock: prevent two tabs from draining the queue simultaneously
@@ -187,10 +209,11 @@ const persist = (queue: OfflineQueueEntry[], partial?: Partial<OfflineQueueState
     // isSyncing should be true if there are any syncing entries OR global syncing flag
     isSyncing: syncingCount > 0 || syncing,
   };
-  saveQueue(queue);
+  const saved = saveQueue(queue);
   saveState(nextState);
   emitState();
   emitStorageChange();
+  return saved;
 };
 
 const getErrorCode = (error: unknown) => {
@@ -240,13 +263,15 @@ const processEntry = async (entry: OfflineQueueEntry) => {
   const session = entry.session || getOperationalSession();
   switch (entry.type) {
     case 'UBICAR':
-      return inventoryApi.ubicar(entry.payload, session);
+      return inventoryApi.ubicar(entry.payload, session, entry.opId);
+    case 'UBICAR_MULTI':
+      return inventoryApi.ubicarMulti(entry.payload, session, entry.opId);
     case 'RETIRAR':
-      return inventoryApi.retirar(entry.payload, session);
+      return inventoryApi.retirar(entry.payload, session, entry.opId);
     case 'RETIRAR_DE_UBICACION':
-      return inventoryApi.retirarDeUbicacion(entry.payload, session);
+      return inventoryApi.retirarDeUbicacion(entry.payload, session, entry.opId);
     case 'MOVER':
-      return inventoryApi.mover(entry.payload, session);
+      return inventoryApi.mover(entry.payload, session, entry.opId);
     case 'AVISAR_CARRETILLERO':
     case 'SOLICITAR_TRASLADO':
       return pickupQueueApi.create(entry.payload, session);
@@ -297,28 +322,90 @@ export const subscribeOfflineQueueEntries = (listener: (entries: OfflineQueueEnt
   };
 };
 
-export const enqueueOfflineOperation = <T extends OfflineOperationType>(type: T, payload: OfflinePayloadByType[T], session?: OperationalSession) => {
+/** Identificador único de una operación; el servidor la ejecuta una sola vez por cada uno. */
+export const newOperationId = (): string => {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
+  return `op-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+};
+
+/** Corte de red o servidor sin responder a tiempo: la operación puede haberse hecho o no. */
+export const isNetworkError = (error: unknown): boolean => {
+  const code = getErrorCode(error);
+  if (code === 'unavailable' || code === 'deadline-exceeded') return true;
+  if (code !== 'unknown') return false;
+  const message = error instanceof Error ? error.message : String(error || '');
+  return /failed to fetch|network|load failed|timeout|timed out/i.test(message);
+};
+
+// Mientras haya operaciones por enviar se vuelve a intentar sola, sin depender del evento "online"
+// (con WiFi conectado pero sin datos el navegador sigue diciendo que hay red).
+const AUTO_DRAIN_MS = 30_000;
+let autoDrainTimer: ReturnType<typeof setTimeout> | null = null;
+
+const scheduleAutoDrain = () => {
+  if (!hasBrowser() || autoDrainTimer) return;
+  const waiting = loadQueue().some((entry) => entry.status === 'pending' || entry.status === 'retryable');
+  if (!waiting) return;
+  autoDrainTimer = setTimeout(() => {
+    autoDrainTimer = null;
+    void drainOfflineQueue();
+  }, AUTO_DRAIN_MS);
+};
+
+export const enqueueOfflineOperation = <T extends OfflineOperationType>(type: T, payload: OfflinePayloadByType[T], session?: OperationalSession, opId?: string) => {
   const queue = loadQueue();
   queue.push({
     id: `${type}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     type,
     payload,
     session,
+    opId: opId || newOperationId(),
     createdAt: new Date().toISOString(),
     attempts: 0,
     status: 'pending',
   });
-  persist(queue, { lastError: null });
+  const saved = persist(queue, { lastError: null });
+  if (!saved) {
+    throw new Error('La tablet no tiene espacio para guardar la operación sin conexión. Avisa a Informática.');
+  }
+  scheduleAutoDrain();
 };
 
-const updateEntry = (entryId: string, updater: (entry: OfflineQueueEntry) => OfflineQueueEntry | null) => {
+/**
+ * Ejecuta una operación con el mismo opId siempre. Si falla por la red (sin conexión real o sin
+ * respuesta a tiempo), la deja en la cola con ESE opId: el servidor la ejecuta una sola vez aunque
+ * la primera sí hubiera llegado. Devuelve null cuando la operación quedó en la cola.
+ */
+export const runOrQueue = async <T extends OfflineOperationType, R>(
+  type: T,
+  payload: OfflinePayloadByType[T],
+  session: OperationalSession | undefined,
+  call: (opId: string) => Promise<R>,
+  opId: string = newOperationId(),
+): Promise<R | null> => {
+  try {
+    return await call(opId);
+  } catch (error) {
+    if (!isNetworkError(error)) throw error;
+    enqueueOfflineOperation(type, payload, session, opId);
+    return null;
+  }
+};
+
+const updateEntry = (
+  entryId: string,
+  updater: (entry: OfflineQueueEntry) => OfflineQueueEntry | null,
+  partial?: Partial<OfflineQueueState>,
+) => {
+  // Siempre se parte de lo que hay guardado ahora: así no se pisan las operaciones
+  // encoladas (u otras pestañas) mientras se vaciaba la cola.
   const queue = loadQueue();
   const nextQueue = queue.flatMap((entry) => {
     if (entry.id !== entryId) return [entry];
     const updated = updater(entry);
     return updated ? [updated] : [];
   });
-  persist(nextQueue);
+  persist(nextQueue, partial);
   return nextQueue;
 };
 
@@ -341,50 +428,56 @@ export const clearResolvedOfflineErrors = () => {
   persist(queue, { lastError: null });
 };
 
+const LOCK_REFRESH_MS = 10_000;
+// Los cortes de red no deben agotar los 5 intentos: se siguen reintentando con espera creciente.
+const MAX_ATTEMPTS_BY_NETWORK = 3;
+
 export const drainOfflineQueue = async () => {
-  if (!hasBrowser() || syncing || !navigator.onLine) return;
-  if (!acquireLock()) return; // Another tab is already draining
+  if (!hasBrowser() || syncing) return;
+  if (!navigator.onLine || !acquireLock()) {
+    scheduleAutoDrain();
+    return;
+  }
   syncing = true;
   persist(loadQueue(), { isSyncing: true, lastError: null });
+  // El bloqueo entre pestañas se renueva mientras dure el vaciado, aunque una llamada tarde.
+  const lockTimer = setInterval(refreshLock, LOCK_REFRESH_MS);
 
   try {
-    let queue = loadQueue();
     enforceStorageLimits();
 
-    for (const entry of [...queue]) {
-      if (entry.status !== 'pending' && entry.status !== 'retryable') continue;
+    for (const queued of loadQueue()) {
+      if (queued.status !== 'pending' && queued.status !== 'retryable') continue;
+      // Siempre se mira la versión guardada ahora: puede haberse descartado o cambiado.
+      const entry = loadQueue().find((item) => item.id === queued.id);
+      if (!entry || (entry.status !== 'pending' && entry.status !== 'retryable')) continue;
 
-      // Refresh lock every entry to prevent expiry during long drains
       if (!refreshLock()) {
         console.warn('[offlineQueue] Lost cross-tab lock, stopping drain');
         break;
       }
 
-      // Si es retryable, esperar backoff exponencial
-      if (entry.status === 'retryable') {
-        const delayMs = calculateBackoff(entry.attempts);
-        if (delayMs > 0) {
-          console.log(`[offlineQueue] Waiting ${delayMs}ms before retry attempt ${entry.attempts + 1} for ${entry.id}`);
-          await new Promise(resolve => setTimeout(resolve, delayMs));
-        }
+      // Si es retryable, respetar la espera creciente SIN bloquear al resto de la cola:
+      // si aún no toca, se salta y lo recoge el siguiente vaciado automático.
+      if (entry.status === 'retryable' && entry.lastAttemptAt) {
+        const waitMs = calculateBackoff(entry.attempts);
+        if (waitMs > 0 && Date.now() - new Date(entry.lastAttemptAt).getTime() < waitMs) continue;
       }
 
       // Máximo 5 intentos
       if (entry.attempts >= 5) {
         console.warn(`[offlineQueue] Entry ${entry.id} exceeded max retry attempts (5)`);
-        queue = queue.map((item) => item.id === entry.id ? {
+        updateEntry(entry.id, (item) => ({
           ...item,
           status: 'conflict',
           error: 'Excedió número máximo de reintentos (5). Revisa manualmente.',
-        } : item);
-        persist(queue, { isSyncing: true });
+        }), { isSyncing: true });
         continue;
       }
 
       try {
         await processEntry(entry);
-        queue = queue.filter((item) => item.id !== entry.id);
-        persist(queue, {
+        updateEntry(entry.id, () => null, {
           isSyncing: true,
           lastSyncAt: new Date().toISOString(),
           lastError: null,
@@ -393,6 +486,7 @@ export const drainOfflineQueue = async () => {
       } catch (error: any) {
         const errorCode = getErrorCode(error);
         const errorKind = getErrorKind(error);
+        const networkFailure = isNetworkError(error);
         const now = new Date().toISOString();
 
         // Intentar resolución automática si es conflict
@@ -401,8 +495,7 @@ export const drainOfflineQueue = async () => {
             const analysis = await analyzeConflict(entry);
             if (shouldAutoResolve(analysis)) {
               console.log(`[offlineQueue] Auto-resolved conflict for ${entry.id}: ${analysis.reason}`);
-              queue = queue.filter((item) => item.id !== entry.id);
-              persist(queue, {
+              updateEntry(entry.id, () => null, {
                 isSyncing: true,
                 lastSyncAt: new Date().toISOString(),
                 lastError: null,
@@ -415,16 +508,15 @@ export const drainOfflineQueue = async () => {
         }
 
         const canRetry = shouldRetry(entry.attempts, errorKind);
-        queue = queue.map((item) => item.id === entry.id ? {
+        updateEntry(entry.id, (item) => ({
           ...item,
-          attempts: item.attempts + 1,
+          attempts: networkFailure ? Math.min(item.attempts + 1, MAX_ATTEMPTS_BY_NETWORK) : item.attempts + 1,
           status: canRetry ? 'retryable' : 'conflict',
           lastAttemptAt: now,
           errorCode,
           errorKind,
           error: error?.message || 'Error sincronizando operacion offline',
-        } : item);
-        persist(queue, {
+        }), {
           isSyncing: true,
           lastError: error?.message || 'Error sincronizando operacion offline',
         });
@@ -437,10 +529,10 @@ export const drainOfflineQueue = async () => {
       }
     }
   } finally {
+    clearInterval(lockTimer);
     syncing = false;
     releaseLock();
     persist(loadQueue(), { isSyncing: false });
+    scheduleAutoDrain();
   }
 };
-
-

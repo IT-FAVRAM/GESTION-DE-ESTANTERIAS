@@ -29,8 +29,12 @@ const generateUUID = () => {
     });
 };
 
+const INVENTORY_CALL_TIMEOUT_MS = 15_000;
+
 const callInventoryOperate = async ({ op, payload, session, opId }: InventoryOperateParams) => {
-    const callable = httpsCallable(functions, 'shelfOperate');
+    // 15 s y no los 70 s por defecto: con WiFi sin datos el operario no espera un minuto.
+    // La operación puede haber llegado igualmente; el opId evita que al repetirla se duplique.
+    const callable = httpsCallable(functions, 'shelfOperate', { timeout: INVENTORY_CALL_TIMEOUT_MS });
     try {
         const result = await callable({ op, payload, session, opId: opId || generateUUID() });
         return (result?.data || {}) as { ok?: boolean; opId?: string; positions?: string[] };
