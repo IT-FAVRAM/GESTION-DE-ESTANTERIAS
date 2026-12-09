@@ -1,6 +1,6 @@
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '../firebase';
-import { parseCallableError } from '../callableError';
+import { toCallableError } from '../callableError';
 
 type SessionPayload = {
   role?: string | null;
@@ -19,7 +19,7 @@ const callPickupQueueOperate = async (op: PickupQueueOp, payload: Record<string,
     const result = await callable({ op, payload, session });
     return (result?.data || {}) as { ok?: boolean; requestId?: string; carretilleros?: CarretilleroOption[] };
   } catch (error: unknown) {
-    throw new Error(parseCallableError(error));
+    throw toCallableError(error);
   }
 };
 

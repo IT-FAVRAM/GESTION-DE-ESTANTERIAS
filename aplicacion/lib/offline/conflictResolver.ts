@@ -120,11 +120,12 @@ export const analyzeConflict = async (
           };
         }
 
+        // El artículo no aparece en ningún sitio: no se ubicó. Nunca se da por hecho.
         return {
-          resolution: 'auto_resolved',
-          reason: 'Asumiendo operación completada (patrones históricos)',
-          recommendation: 'Verifica manualmente si es crítico',
-          confidence: 0.85,
+          resolution: 'needs_manual_review',
+          reason: 'El artículo no se encontró en ninguna ubicación del servidor',
+          recommendation: 'La ubicación no se completó: vuelve a ubicarlo',
+          confidence: 0,
         };
       }
 
@@ -248,11 +249,12 @@ export const analyzeConflict = async (
         );
 
         if (existsAnywhere) {
+          // Puede seguir en el origen (el movimiento falló): no se da por hecho.
           return {
-            resolution: 'auto_resolved',
-            reason: 'Artículo fue movido pero no a destino exacto',
-            recommendation: 'Verifica ubicación actual',
-            confidence: 0.85,
+            resolution: 'needs_manual_review',
+            reason: 'El artículo no está en la posición destino',
+            recommendation: 'Comprueba dónde está el artículo y muévelo si hace falta',
+            confidence: 0,
           };
         }
 

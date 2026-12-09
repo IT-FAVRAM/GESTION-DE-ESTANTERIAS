@@ -14,4 +14,15 @@ export function parseCallableError(error: unknown): string {
   return withoutPrefix || 'Error desconocido';
 }
 
+/**
+ * Error con el mensaje legible y el código original de Firebase (sin el prefijo "functions/")
+ * en `code`. La cola sin conexión lo usa para distinguir un corte de red de un error de negocio.
+ */
+export function toCallableError(error: unknown): Error & { code?: string } {
+  const wrapped: Error & { code?: string } = new Error(parseCallableError(error));
+  const rawCode = (error as { code?: unknown })?.code;
+  if (typeof rawCode === 'string' && rawCode) wrapped.code = rawCode.replace(/^functions\//, '').toLowerCase();
+  return wrapped;
+}
+
 

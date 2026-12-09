@@ -1,6 +1,6 @@
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '../firebase';
-import { parseCallableError } from '../callableError';
+import { toCallableError } from '../callableError';
 
 type SessionPayload = {
     role?: string | null;
@@ -35,7 +35,7 @@ const callInventoryOperate = async ({ op, payload, session, opId }: InventoryOpe
         const result = await callable({ op, payload, session, opId: opId || generateUUID() });
         return (result?.data || {}) as { ok?: boolean; opId?: string; positions?: string[] };
     } catch (error: unknown) {
-        throw new Error(parseCallableError(error));
+        throw toCallableError(error);
     }
 };
 

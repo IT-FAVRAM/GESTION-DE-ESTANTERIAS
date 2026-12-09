@@ -194,6 +194,8 @@ const persist = (queue: OfflineQueueEntry[], partial?: Partial<OfflineQueueState
 };
 
 const getErrorCode = (error: unknown) => {
+  const code = (error as { code?: unknown } | null)?.code;
+  if (typeof code === 'string' && code) return code.replace(/^functions\//, '').toLowerCase();
   const message = error instanceof Error ? error.message : String(error || '');
   const match = message.match(/^([a-z-]+):/i);
   return match?.[1]?.toLowerCase() || 'unknown';

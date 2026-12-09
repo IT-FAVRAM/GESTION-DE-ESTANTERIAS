@@ -1,6 +1,6 @@
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '../firebase';
-import { parseCallableError } from '../callableError';
+import { toCallableError } from '../callableError';
 
 type SessionPayload = {
   role?: string | null;
@@ -17,7 +17,7 @@ const callChaperoOperate = async (op: ChaperoOp, payload: Record<string, unknown
     const result = await callable({ op, payload, session });
     return (result?.data || {}) as { ok?: boolean; itemId?: string; removed?: number };
   } catch (error: unknown) {
-    throw new Error(parseCallableError(error));
+    throw toCallableError(error);
   }
 };
 
