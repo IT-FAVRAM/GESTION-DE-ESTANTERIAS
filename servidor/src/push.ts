@@ -39,9 +39,17 @@ export const getUserById = async (uid: string) => {
   return doc.exists ? [doc as FirebaseFirestore.QueryDocumentSnapshot] : [];
 };
 
-export const getAppConfig = async () => {
+// La configuración casi nunca cambia y cada escritura de un hueco la pedía de nuevo: se guarda
+// en memoria de la instancia 60 s. Un cambio en `config/app` tarda como mucho ese minuto en notarse.
+const APP_CONFIG_TTL_MS = 60_000;
+let appConfigCache: { value: Record<string, any>; readAt: number } | null = null;
+
+export const getAppConfig = async (): Promise<Record<string, any>> => {
+  if (appConfigCache && Date.now() - appConfigCache.readAt < APP_CONFIG_TTL_MS) return appConfigCache.value;
   const snapshot = await admin.firestore().collection('config').doc('app').get();
-  return snapshot.exists ? snapshot.data() || {} : {};
+  const value = (snapshot.exists ? snapshot.data() || {} : {}) as Record<string, any>;
+  appConfigCache = { value, readAt: Date.now() };
+  return value;
 };
 
 // Only skip cleanup on known transient errors (server-side issues that may resolve).

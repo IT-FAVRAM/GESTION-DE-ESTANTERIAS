@@ -195,6 +195,10 @@ export const notifySpecialLocationOccupancy = functions.firestore
     const rawPosition = String(context.params.position);
     const position = parseLocationPosition(rawPosition);
     if (!position) return null;
+    // Lo barato primero: si no se ha añadido ninguna pieza (editar nota o fotos, quitar piezas),
+    // no se lee la configuración ni se hace nada más.
+    const addedItems = getAddedLocationItems(change.before.data(), change.after.data());
+    if (addedItems.length === 0) return null;
     const config = await getAppConfig();
     const urgentLocations = Array.isArray(config.urgentLocations) ? config.urgentLocations : [];
     const techReviewLocations = Array.isArray(config.techReviewLocations) ? config.techReviewLocations : [];
@@ -218,8 +222,6 @@ export const notifySpecialLocationOccupancy = functions.firestore
     const isSoldadura = shelfCode === 'SOL';
     const isReprocesos = shelfCode === 'CAL' && position >= 1 && position <= 22;
     if (!isUrgent && !isTechReview && !isSoldadura && !isReprocesos) return null;
-    const addedItems = getAddedLocationItems(change.before.data(), change.after.data());
-    if (addedItems.length === 0) return null;
     const chiefMapping = config.chiefMapping || {};
     const qualityEmails = Array.isArray(config.qualityEmails) ? config.qualityEmails : [];
     const section = getWmsSectionForShelf(shelfCode);

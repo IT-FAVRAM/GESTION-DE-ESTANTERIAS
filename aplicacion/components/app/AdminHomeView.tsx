@@ -42,7 +42,7 @@ const AdminHomeView: React.FC<AdminHomeViewProps> = ({ role, displayName, notifi
   const feedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const { operarioId, firebaseUser } = useAuth();
-  const { createPickupRequest, createDeliveryRequest } = usePickupQueue();
+  const { createPickupRequest, createDeliveryRequest } = usePickupQueue({ subscribe: false });
   const effectiveOperarioId = operarioId ?? firebaseUser?.uid ?? '';
 
   const shelves = useMemo(() => ALL_SHELVES.filter((s) => s.code !== 'COM'), []);

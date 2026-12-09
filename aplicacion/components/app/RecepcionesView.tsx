@@ -25,7 +25,7 @@ import type { CarretilleroOption } from '../../lib/api/pickupQueueApi';
 const RecepcionesView: React.FC = () => {
   const { displayName, logout, deviceId, firebaseUser } = useAuth();
   const { allowedShelves } = useDeviceConfig(deviceId);
-  const { createRecepcionRequest } = usePickupQueue();
+  const { createRecepcionRequest } = usePickupQueue({ subscribe: false });
   const [selectedShelf, setSelectedShelf] = useState<string>(SHELF_DEFINITIONS[0]?.code ?? 'PRE');
   const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth >= 768);
   const [highlightedPositions, setHighlightedPositions] = useState<string[]>([]);

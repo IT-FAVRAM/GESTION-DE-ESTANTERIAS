@@ -139,7 +139,7 @@ const AdminShelfBrowser: React.FC<AdminShelfBrowserProps> = ({ onBack, onOpenCar
     : 0;
 
   const effectiveOperarioId = operarioId ?? firebaseUser?.uid ?? '';
-  const { createPickupRequest } = usePickupQueue();
+  const { createPickupRequest } = usePickupQueue({ subscribe: false });
 
    const showFeedback = useCallback((type: 'success' | 'error' | 'info', msg: string) => {
      setFeedback({ type, msg });

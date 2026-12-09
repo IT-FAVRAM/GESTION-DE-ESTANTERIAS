@@ -48,7 +48,7 @@ const ManagerInfoView: React.FC<ManagerInfoViewProps> = ({ role, displayName, se
   const feedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const { operarioId, firebaseUser } = useAuth();
-  const { createPickupRequest, createDeliveryRequest } = usePickupQueue();
+  const { createPickupRequest, createDeliveryRequest } = usePickupQueue({ subscribe: false });
   const effectiveOperarioId = operarioId ?? firebaseUser?.uid ?? '';
   const shelfCode = role === 'JEFE_SECCION' && section ? (SECTION_TO_SHELF[section] ?? null) : null;
   const shelfDef = shelfCode ? SHELF_DEFINITIONS.find((s) => s.code === shelfCode) : null;

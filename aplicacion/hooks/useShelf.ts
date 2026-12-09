@@ -9,6 +9,7 @@ import { db } from '../lib/firebase';
 import { inventoryApi } from '../lib/api/inventoryApi';
 import { parseCallableError } from '../lib/callableError';
 import { enqueueOfflineOperation, newOperationId, runOrQueue } from '../lib/offline/offlineQueue';
+import { reuseUnchangedLocations } from '../lib/reuseLocations';
 import { getOperationalSession } from '../lib/operationalSession';
 import { resolveCurrentAuthSession } from '../domain/auth/authSessionResolver';
 import { applyUbicar, applyUbicarMulti, applyRetirar, applyRetirarDeUbicacion, applyMover } from '../lib/optimistic/shelfOptimisticUpdates';
@@ -186,7 +187,7 @@ export const useShelf = (shelfCode: string): UseShelfReturn => {
           if (!Number.isNaN(numA) && !Number.isNaN(numB)) return numA - numB;
           return a.position.localeCompare(b.position);
         });
-        setLocations(combined);
+        setLocations((prev) => reuseUnchangedLocations(prev, combined));
         if (preReady && mecReady) {
           setLoading(false);
           setError(null);
@@ -249,7 +250,7 @@ export const useShelf = (shelfCode: string): UseShelfReturn => {
           return a.position.localeCompare(b.position);
         });
         markListenerHealthy();
-        setLocations(locs);
+        setLocations((prev) => reuseUnchangedLocations(prev, locs));
         setLoading(false);
         setError(null);
       },

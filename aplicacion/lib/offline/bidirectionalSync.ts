@@ -9,8 +9,21 @@ import { collection, onSnapshot, query, where, type QueryConstraint, type QueryS
 import { db } from '../firebase';
 import { COLLECTIONS, type ItemDoc } from '../firestoreSchema';
 
-/** Espera máxima para guardar en localStorage el último snapshot de items. */
-const CACHE_WRITE_DELAY_MS = 2000;
+/**
+ * Espera para guardar en localStorage el último snapshot de items. Serializar toda la nave en
+ * cada cambio congelaba las tablets modestas: se agrupa en 10 s y, además, la serialización se
+ * hace cuando el navegador está libre (requestIdleCallback), no en medio de un toque.
+ */
+const CACHE_WRITE_DELAY_MS = 10_000;
+const IDLE_TIMEOUT_MS = 5_000;
+
+const runWhenIdle = (task: () => void) => {
+  const idle = (window as unknown as {
+    requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
+  }).requestIdleCallback;
+  if (typeof idle === 'function') idle(task, { timeout: IDLE_TIMEOUT_MS });
+  else task();
+};
 
 export interface SyncListener {
   unsubscribe: () => void;
@@ -64,7 +77,7 @@ export const startBidirectionalSync = (): (() => void) => {
             hasWritten = true;
             writeCache();
           } else if (!timer) {
-            timer = setTimeout(writeCache, CACHE_WRITE_DELAY_MS);
+            timer = setTimeout(() => runWhenIdle(writeCache), CACHE_WRITE_DELAY_MS);
           }
         },
         (error) => {
