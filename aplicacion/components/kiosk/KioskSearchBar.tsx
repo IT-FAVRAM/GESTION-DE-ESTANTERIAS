@@ -302,10 +302,10 @@ const KioskSearchBar: React.FC<KioskSearchBarProps> = ({
                               <p className="text-xs text-slate-500 font-mono mt-0.5">{ofLabel(result.orderFab)}</p>
                             )}
                             {result.subcontratacion && (
-                              <span className="inline-block mt-1 text-[10px] font-black uppercase tracking-wide px-1.5 py-0.5 rounded bg-orange-500 text-white">Subcontratación</span>
+                              <span className="inline-block mt-1 text-xs font-black uppercase tracking-wide px-1.5 py-0.5 rounded bg-orange-500 text-white">Subcontratación</span>
                             )}
                           </div>
-                          <span className="shrink-0 text-[10px] bg-slate-200 text-slate-700 border border-slate-300 rounded-full px-1.5 py-0.5 font-bold mt-0.5">
+                          <span className="shrink-0 text-xs bg-slate-200 text-slate-700 border border-slate-300 rounded-full px-1.5 py-0.5 font-bold mt-0.5">
                             Sin ubicación
                           </span>
                         </div>
@@ -318,7 +318,7 @@ const KioskSearchBar: React.FC<KioskSearchBarProps> = ({
                                 <span className="text-slate-400 mx-1">·</span>
                                 pos. {result.lastLocation.position}
                                 <span className="text-slate-400 mx-1">·</span>
-                                <span className="text-[10px]">{new Date(result.lastLocation.timestamp).toLocaleDateString('es-ES', { hour: '2-digit', minute: '2-digit' })}</span>
+                                <span className="text-xs">{new Date(result.lastLocation.timestamp).toLocaleDateString('es-ES', { hour: '2-digit', minute: '2-digit' })}</span>
                               </span>
                             </div>
                           )}
@@ -330,7 +330,7 @@ const KioskSearchBar: React.FC<KioskSearchBarProps> = ({
                                 <span className="text-slate-400 mx-1">·</span>
                                 pos. {result.lastWithdrawal.position}
                                 <span className="text-slate-400 mx-1">·</span>
-                                <span className="text-[10px]">{new Date(result.lastWithdrawal.timestamp).toLocaleDateString('es-ES', { hour: '2-digit', minute: '2-digit' })}</span>
+                                <span className="text-xs">{new Date(result.lastWithdrawal.timestamp).toLocaleDateString('es-ES', { hour: '2-digit', minute: '2-digit' })}</span>
                               </span>
                             </div>
                           )}
@@ -357,11 +357,11 @@ const KioskSearchBar: React.FC<KioskSearchBarProps> = ({
                             <p className="text-xs text-slate-500 font-mono mt-0.5">{ofLabel(result.orderFab)}</p>
                           )}
                           {result.subcontratacion && (
-                            <span className="inline-block mt-1 text-[10px] font-black uppercase tracking-wide px-1.5 py-0.5 rounded bg-orange-500 text-white">Subcontratación</span>
+                            <span className="inline-block mt-1 text-xs font-black uppercase tracking-wide px-1.5 py-0.5 rounded bg-orange-500 text-white">Subcontratación</span>
                           )}
                         </div>
                         {result.matchesCurrentShelf && (
-                          <span className="shrink-0 text-[11px] bg-emerald-100 text-emerald-700 border border-emerald-300 rounded-full px-2 py-0.5 font-bold mt-0.5">
+                          <span className="shrink-0 text-xs bg-emerald-100 text-emerald-700 border border-emerald-300 rounded-full px-2 py-0.5 font-bold mt-0.5">
                             Aquí
                           </span>
                         )}
@@ -422,11 +422,11 @@ const KioskSearchBar: React.FC<KioskSearchBarProps> = ({
                         {shelfNameFor(selectedResult.lastLocation.shelfCode)} — posición {selectedResult.lastLocation.position}
                       </span>
                       {selectedResult.lastLocation.operarioName && (
-                        <span className="text-[10px] text-slate-500 ml-1 block">
+                        <span className="text-xs text-slate-500 ml-1 block">
                           Ubicado por: {selectedResult.lastLocation.operarioName}
                         </span>
                       )}
-                      <span className="text-[10px] text-slate-500 ml-1">
+                      <span className="text-xs text-slate-500 ml-1">
                         {new Date(selectedResult.lastLocation.timestamp).toLocaleDateString('es-ES', { hour: '2-digit', minute: '2-digit' })}
                       </span>
                     </div>
@@ -441,11 +441,11 @@ const KioskSearchBar: React.FC<KioskSearchBarProps> = ({
                         {shelfNameFor(selectedResult.lastWithdrawal.shelfCode)} — posición {selectedResult.lastWithdrawal.position}
                       </span>
                       {selectedResult.lastWithdrawal.operarioName && (
-                        <span className="text-[10px] text-slate-500 ml-1 block">
+                        <span className="text-xs text-slate-500 ml-1 block">
                           Retirado por: {selectedResult.lastWithdrawal.operarioName}
                         </span>
                       )}
-                      <span className="text-[10px] text-slate-500 ml-1">
+                      <span className="text-xs text-slate-500 ml-1">
                         {new Date(selectedResult.lastWithdrawal.timestamp).toLocaleDateString('es-ES', { hour: '2-digit', minute: '2-digit' })}
                       </span>
                     </div>
@@ -479,7 +479,7 @@ const KioskSearchBar: React.FC<KioskSearchBarProps> = ({
             )}
           </div>
           {!selectedResult.isGhost && !selectedResult.matchesCurrentShelf && (
-            <div className="mt-2 text-[10px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1">
+            <div className="mt-2 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1">
               Artículo fuera de esta estantería
             </div>
           )}

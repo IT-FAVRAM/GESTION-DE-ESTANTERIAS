@@ -5,7 +5,7 @@ describe('toCallableError', () => {
   it('conserva el código de Firebase sin el prefijo functions/', () => {
     const err = toCallableError({ code: 'functions/unavailable', message: 'FirebaseError: unavailable: Sin red' });
     expect(err.code).toBe('unavailable');
-    expect(err.message).toBe('Sin red');
+    expect(err.message).toBe('Sin conexión con el servidor. Inténtalo de nuevo en unos segundos.');
   });
 
   it('distingue un error de negocio de un corte de red', () => {

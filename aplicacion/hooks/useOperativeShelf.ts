@@ -675,7 +675,7 @@ export function useOperativeShelf({
         message: `${target?.name ? `Carretillero ${target.name} avisado. ` : ''}Traer ${article.articleCode} a ${dest}.`,
       });
     } else {
-      showToast('error', 'Error al enviar la solicitud');
+      showToast('error', 'No se pudo enviar el aviso. Comprueba la conexión y vuelve a pulsar.');
     }
     return ok;
   }, [createDeliveryRequest, operarioId, displayName, shelfCode, shelfDef, showToast]);
@@ -915,6 +915,7 @@ export function useOperativeShelf({
             (c) => c.name.normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase()
               .startsWith(BAJAR_MATERIAL_CARRETILLERO),
           );
+          // Bajar material va siempre a Óscar (reparto por carretillero): no se envía a la cola general.
           if (!oscar) {
             showToast('error', 'No se encuentra al carretillero Óscar');
             return;
@@ -928,10 +929,10 @@ export function useOperativeShelf({
           if (ok) {
             setSuccessModal({ title: 'Aviso enviado', message: `${oscar.name} avisado: baja material a ${shelfDef?.name || shelfCode}.` });
           } else {
-            showToast('error', 'Error al enviar el aviso');
+            showToast('error', 'No se pudo enviar el aviso. Comprueba la conexión y vuelve a pulsar.');
           }
         } catch {
-          showToast('error', 'Error al enviar el aviso');
+          showToast('error', 'No se pudo enviar el aviso. Comprueba la conexión y vuelve a pulsar.');
         } finally {
           setProcessing(false);
         }
@@ -971,7 +972,7 @@ export function useOperativeShelf({
         message: `${name ? `Carretillero ${name} avisado. ` : ''}Recoger ${selection.articleCode} en ${from} → llevar a ${dest}.`,
       });
     } else {
-      showToast('error', 'Error al enviar la solicitud');
+      showToast('error', 'No se pudo enviar el aviso. Comprueba la conexión y vuelve a pulsar.');
     }
   }, [createPickupRequest, operarioId, displayName, shelfCode, targetFields, selectedCarretillero, resetFlow, showToast]);
 
@@ -1002,7 +1003,7 @@ export function useOperativeShelf({
         message: `${name ? `Carretillero ${name} avisado. ` : ''}Traer ${selection.articleCode} a ${dest}.`,
       });
     } else {
-      showToast('error', 'Error al enviar la solicitud');
+      showToast('error', 'No se pudo enviar el aviso. Comprueba la conexión y vuelve a pulsar.');
     }
   }, [createDeliveryRequest, operarioId, displayName, shelfCode, shelfDef, targetFields, selectedCarretillero, resetFlow, showToast]);
 

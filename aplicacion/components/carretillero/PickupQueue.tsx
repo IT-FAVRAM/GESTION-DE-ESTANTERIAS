@@ -94,12 +94,12 @@ interface RequestCardProps {
 const MetaBadges: React.FC<{ req: PickupRequest }> = ({ req }) => (
   <div className="flex flex-wrap items-center gap-1.5 mt-2">
     {req.targetCarretilleroName && (
-      <span className="text-[11px] font-bold text-amber-300 bg-amber-500/15 border border-amber-500/30 px-1.5 py-0.5 rounded-full">
+      <span className="text-xs font-bold text-amber-300 bg-amber-500/15 border border-amber-500/30 px-1.5 py-0.5 rounded-full">
         {req.targetCarretilleroName}
       </span>
     )}
     {req.acknowledged && (
-      <span className="text-[11px] font-bold text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-1.5 py-0.5 rounded-full">
+      <span className="text-xs font-bold text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-1.5 py-0.5 rounded-full">
         ✓ recibido
       </span>
     )}
@@ -473,14 +473,14 @@ const PickupQueue: React.FC<PickupQueueProps> = ({ currentShelf }) => {
               <div className="bg-orange-950/50 border border-orange-500/30 rounded-xl p-3">
                 <p className="text-2xl font-black text-orange-400">{totalRecogidas}</p>
                 <p className="text-xs text-orange-300 font-bold mt-1">RECOGIDAS</p>
-                <p className="text-[10px] text-slate-400 mt-0.5">Ir a buscar y traer</p>
+                <p className="text-xs text-slate-400 mt-0.5">Ir a buscar y traer</p>
               </div>
             )}
             {totalTraidas > 0 && (
               <div className="bg-blue-950/50 border border-blue-500/30 rounded-xl p-3">
                 <p className="text-2xl font-black text-blue-400">{totalTraidas}</p>
                 <p className="text-xs text-blue-300 font-bold mt-1">TRAÍDAS</p>
-                <p className="text-[10px] text-slate-400 mt-0.5">Ir a llevar artículos</p>
+                <p className="text-xs text-slate-400 mt-0.5">Ir a llevar artículos</p>
               </div>
             )}
           </div>
@@ -492,7 +492,7 @@ const PickupQueue: React.FC<PickupQueueProps> = ({ currentShelf }) => {
           <p className="min-w-0 flex-1 text-sm font-bold text-amber-200">{withdrawalNotice}</p>
           <button
             onClick={() => setWithdrawalNotice(null)}
-            className="shrink-0 px-2 py-1 text-xs font-bold bg-amber-600 text-white rounded hover:bg-amber-500 transition-colors"
+            className="shrink-0 min-h-[44px] min-w-[44px] px-3 py-2 text-sm font-bold bg-amber-600 text-white rounded hover:bg-amber-500 transition-colors"
           >
             OK
           </button>
@@ -510,7 +510,7 @@ const PickupQueue: React.FC<PickupQueueProps> = ({ currentShelf }) => {
               setShelfChanged(false);
               setLastShelf(currentShelf);
             }}
-            className="shrink-0 px-2 py-1 text-xs font-bold bg-amber-600 text-white rounded hover:bg-amber-500 transition-colors"
+            className="shrink-0 min-h-[44px] min-w-[44px] px-3 py-2 text-sm font-bold bg-amber-600 text-white rounded hover:bg-amber-500 transition-colors"
           >
             OK
           </button>

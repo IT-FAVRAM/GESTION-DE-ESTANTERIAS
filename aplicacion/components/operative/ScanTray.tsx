@@ -55,20 +55,20 @@ const ScanTray: React.FC<ScanTrayProps> = ({ items, onUbicar, onRetirar, onClear
           <div key={`${it.articleCode}-${it.orderFab}-${i}`} className="flex items-center justify-between gap-2 px-4 py-2">
             <div className="min-w-0">
               <p className="text-sm font-bold font-mono text-slate-900 truncate">{it.articleCode}</p>
-              <p className="text-[11px] font-mono text-slate-500 truncate">{it.orderFab}</p>
+              <p className="text-xs font-mono text-slate-500 truncate">{it.orderFab}</p>
             </div>
             <div className="flex items-center gap-2 shrink-0">
               {/* Badge de estado */}
               {it.located === undefined ? (
-                <span className="text-[10px] font-bold text-slate-400 animate-pulse">comprobando…</span>
+                <span className="text-xs font-bold text-slate-400 animate-pulse">comprobando…</span>
               ) : it.located ? (
-                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5 max-w-[150px] truncate">
+                <span className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5 max-w-[150px] truncate">
                   {it.locations && it.locations.length > 0
                     ? `${it.locations[0].shelfName} p.${displayPos(it.locations[0].position)}${it.locations.length > 1 ? ` +${it.locations.length - 1}` : ''}`
                     : 'ubicado'}
                 </span>
               ) : (
-                <span className="text-[10px] font-bold text-slate-500 bg-slate-100 border border-slate-200 rounded-full px-2 py-0.5">
+                <span className="text-xs font-bold text-slate-500 bg-slate-100 border border-slate-200 rounded-full px-2 py-0.5">
                   sin ubicar
                 </span>
               )}
@@ -104,7 +104,7 @@ const ScanTray: React.FC<ScanTrayProps> = ({ items, onUbicar, onRetirar, onClear
           </button>
         )}
       </div>
-      <p className="px-4 pb-2 text-[10px] text-slate-400 leading-tight">
+      <p className="px-4 pb-2 text-xs text-slate-400 leading-tight">
         Los ya ubicados se ubican como parcial (con aviso). RETIRAR actúa solo sobre los ubicados.
       </p>
     </div>

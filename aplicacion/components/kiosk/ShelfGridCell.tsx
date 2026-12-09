@@ -148,9 +148,9 @@ const ShelfGridCell: React.FC<ShelfGridCellProps> = ({
         {...(compactDraggable ? dragProps : {})}
         {...dropProps}
       >
-        <span className={`text-[10px] font-black font-mono ${headerText}`}>{displayNum}</span>
+        <span className={`text-xs font-black font-mono ${headerText}`}>{displayNum}</span>
         {!isEmpty && itemCount === 1 && <span className="w-2 h-2 rounded-full bg-cyan-300 mt-0.5 shadow-[0_0_10px_rgba(103,232,249,0.8)]" />}
-        {!isEmpty && itemCount > 1 && <span className={`text-[10px] font-black mt-0.5 ${headerText}`}>{itemCount}</span>}
+        {!isEmpty && itemCount > 1 && <span className={`text-xs font-black mt-0.5 ${headerText}`}>{itemCount}</span>}
         {location?.nota && <span className="absolute top-0.5 right-0.5 w-2 h-2 rounded-full bg-amber-400 pointer-events-none" />}
         {!!location?.photos?.length && <span className="absolute bottom-0.5 right-0.5 w-2 h-2 rounded-full bg-violet-400 shadow-[0_0_6px_rgba(167,139,250,0.9)] pointer-events-none" />}
       </button>
@@ -208,16 +208,16 @@ const ShelfGridCell: React.FC<ShelfGridCellProps> = ({
         {...dropProps}
       >
         <div className="px-3 py-3 flex items-center justify-between gap-2">
-          <span className={`text-[11px] font-black font-mono tracking-wider ${emptyCode}`}>
+          <span className={`text-xs font-black font-mono tracking-wider ${emptyCode}`}>
             {shelfCode} {displayNum}
           </span>
-          <span className={`text-[10px] font-bold uppercase tracking-[0.18em] shrink-0 ${emptyHint}`}>
+          <span className={`text-xs font-bold uppercase tracking-[0.18em] shrink-0 ${emptyHint}`}>
             Libre
           </span>
         </div>
         {location?.nota && <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-amber-400 pointer-events-none" />}
         {!!location?.photos?.length && (
-          <span className="absolute top-1 left-1 text-[10px] leading-none bg-violet-500 text-white rounded-full px-1 py-0.5 flex items-center gap-0.5 shadow-sm pointer-events-none">
+          <span className="absolute top-1 left-1 text-xs leading-none bg-violet-500 text-white rounded-full px-1 py-0.5 flex items-center gap-0.5 shadow-sm pointer-events-none">
             <Camera className="w-2.5 h-2.5" strokeWidth={2.5} aria-hidden />{location.photos.length > 1 ? <span className="tabular-nums">{location.photos.length}</span> : null}
           </span>
         )}
@@ -257,7 +257,7 @@ const ShelfGridCell: React.FC<ShelfGridCellProps> = ({
     borderTop = 'border-red-100/60';
     countBadgeCls = 'bg-white text-red-950';
     badgeEl = (
-      <span className="flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-black bg-white text-red-800 border-2 border-red-800 rounded-md uppercase tracking-widest shrink-0">
+      <span className="flex items-center gap-1 px-1.5 py-0.5 text-xs font-black bg-white text-red-800 border-2 border-red-800 rounded-md uppercase tracking-widest shrink-0">
         <span className="w-1.5 h-1.5 rounded-full bg-red-600 animate-pulse" />
         URG
       </span>
@@ -270,7 +270,7 @@ const ShelfGridCell: React.FC<ShelfGridCellProps> = ({
     borderTop = 'border-amber-300/35';
     countBadgeCls = 'bg-amber-50 text-amber-950';
     badgeEl = (
-      <span className="px-1.5 py-0.5 text-[10px] font-black bg-amber-50 text-amber-950 border border-amber-200 rounded-md uppercase tracking-widest shrink-0">
+      <span className="px-1.5 py-0.5 text-xs font-black bg-amber-50 text-amber-950 border border-amber-200 rounded-md uppercase tracking-widest shrink-0">
         VT
       </span>
     );
@@ -282,7 +282,7 @@ const ShelfGridCell: React.FC<ShelfGridCellProps> = ({
     borderTop = 'border-amber-300/35';
     countBadgeCls = 'bg-amber-50 text-amber-950';
     badgeEl = (
-      <span className="px-1.5 py-0.5 text-[10px] font-black bg-amber-100 text-amber-950 border border-amber-200 rounded-md uppercase tracking-widest shrink-0">
+      <span className="px-1.5 py-0.5 text-xs font-black bg-amber-100 text-amber-950 border border-amber-200 rounded-md uppercase tracking-widest shrink-0">
         ALU
       </span>
     );
@@ -294,7 +294,7 @@ const ShelfGridCell: React.FC<ShelfGridCellProps> = ({
     borderTop = 'border-purple-300/35';
     countBadgeCls = 'bg-purple-50 text-purple-950';
     badgeEl = (
-      <span className="px-1.5 py-0.5 text-[10px] font-black bg-purple-500/20 text-purple-300 border border-purple-400/30 rounded-md uppercase tracking-widest shrink-0">
+      <span className="px-1.5 py-0.5 text-xs font-black bg-purple-500/20 text-purple-300 border border-purple-400/30 rounded-md uppercase tracking-widest shrink-0">
         REPROC
       </span>
     );
@@ -307,7 +307,7 @@ const ShelfGridCell: React.FC<ShelfGridCellProps> = ({
     borderTop = 'border-orange-300/35';
     countBadgeCls = 'bg-orange-100 text-orange-950';
     badgeEl = (
-      <span className="px-1.5 py-0.5 text-[10px] font-black bg-orange-500/25 text-orange-200 border border-orange-400/30 rounded-md uppercase tracking-widest shrink-0">
+      <span className="px-1.5 py-0.5 text-xs font-black bg-orange-500/25 text-orange-200 border border-orange-400/30 rounded-md uppercase tracking-widest shrink-0">
         SUBCON
       </span>
     );
@@ -315,7 +315,7 @@ const ShelfGridCell: React.FC<ShelfGridCellProps> = ({
 
   if (isReproces && showReprocessCosts && !badgeEl) {
     badgeEl = (
-      <span className="px-1.5 py-0.5 text-[10px] font-black bg-amber-500/20 text-amber-300 border border-amber-400/20 rounded-md shrink-0">
+      <span className="px-1.5 py-0.5 text-xs font-black bg-amber-500/20 text-amber-300 border border-amber-400/20 rounded-md shrink-0">
         €
       </span>
     );
@@ -339,7 +339,7 @@ const ShelfGridCell: React.FC<ShelfGridCellProps> = ({
     >
       {location?.nota && <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-amber-400 z-10 pointer-events-none" />}
       {!!location?.photos?.length && (
-        <span className="absolute top-1 left-1 z-10 text-[10px] leading-none bg-violet-500 text-white rounded-full px-1 py-0.5 flex items-center gap-0.5 shadow-sm pointer-events-none">
+        <span className="absolute top-1 left-1 z-10 text-xs leading-none bg-violet-500 text-white rounded-full px-1 py-0.5 flex items-center gap-0.5 shadow-sm pointer-events-none">
           <Camera className="w-2.5 h-2.5" strokeWidth={2.5} aria-hidden />{location.photos.length > 1 ? <span className="tabular-nums">{location.photos.length}</span> : null}
         </span>
       )}
@@ -354,12 +354,12 @@ const ShelfGridCell: React.FC<ShelfGridCellProps> = ({
         return totalImporte > 0 || totalQuantity > 0 ? (
           <div className="absolute top-2 right-2 flex flex-col items-end gap-1 z-10">
             {totalImporte > 0 && (
-              <div className="px-2 py-1 rounded-lg bg-amber-500 text-amber-950 text-[11px] font-black shadow-lg border border-amber-300/50">
+              <div className="px-2 py-1 rounded-lg bg-amber-500 text-amber-950 text-xs font-black shadow-lg border border-amber-300/50">
                 {formatEuros(totalImporte)}
               </div>
             )}
             {totalQuantity > 0 && (
-              <span className="px-1.5 py-0.5 rounded-md bg-purple-600/40 text-purple-200 text-[11px] font-bold border border-purple-400/50">
+              <span className="px-1.5 py-0.5 rounded-md bg-purple-600/40 text-purple-200 text-xs font-bold border border-purple-400/50">
                 {totalQuantity} ud
               </span>
             )}
@@ -374,7 +374,7 @@ const ShelfGridCell: React.FC<ShelfGridCellProps> = ({
           </span>
           {badgeEl}
         </div>
-        <span className={`text-[11px] font-bold font-mono px-2 py-0.5 rounded-full tabular-nums shrink-0 ${countBadgeCls}`}>
+        <span className={`text-xs font-bold font-mono px-2 py-0.5 rounded-full tabular-nums shrink-0 ${countBadgeCls}`}>
           {itemCount} art.
         </span>
       </div>
@@ -397,7 +397,7 @@ const ShelfGridCell: React.FC<ShelfGridCellProps> = ({
             } : undefined}
           >
             {multiItem && onCellDragStart && (
-              <span className="absolute right-2 top-2 text-slate-500/70 text-[10px] select-none pointer-events-none">⠿</span>
+              <span className="absolute right-2 top-2 text-slate-500/70 text-xs select-none pointer-events-none">⠿</span>
             )}
             <p className={`text-[15px] font-black font-mono text-white leading-tight [overflow-wrap:anywhere] tabular-nums ${multiItem && onCellDragStart ? 'pr-4' : ''}`}>
               {item.articleCode}
@@ -406,11 +406,11 @@ const ShelfGridCell: React.FC<ShelfGridCellProps> = ({
               {item.orderFab}
             </p>
             {showReprocessCosts && item.quantity != null && item.unitCost != null && item.unitCost > 0 && (
-              <p className="text-[11px] text-amber-300 font-mono mt-0.5 leading-tight tabular-nums">
+              <p className="text-xs text-amber-300 font-mono mt-0.5 leading-tight tabular-nums">
                 {item.quantity} ud · {formatDecimal(item.unitCost, 2)} €/ud
               </p>
             )}
-            <p className="text-[11px] text-slate-300/85 mt-0.5 leading-tight break-words">
+            <p className="text-xs text-slate-300/85 mt-0.5 leading-tight break-words">
               {item.locatedByName} · {formatDate(item.locatedAt)}
             </p>
           </div>
@@ -420,7 +420,7 @@ const ShelfGridCell: React.FC<ShelfGridCellProps> = ({
           <button
             type="button"
             onClick={(e) => { e.stopPropagation(); handleClick(); }}
-            className="w-full mt-0.5 py-1.5 text-[11px] font-bold font-mono text-slate-200 rounded-xl bg-slate-700/85 hover:bg-slate-600 transition-colors uppercase tracking-widest"
+            className="w-full mt-0.5 py-1.5 text-xs font-bold font-mono text-slate-200 rounded-xl bg-slate-700/85 hover:bg-slate-600 transition-colors uppercase tracking-widest"
           >
             Operar →
           </button>
