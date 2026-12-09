@@ -98,7 +98,7 @@ export default defineConfig(({ mode }) => {
       dedupe: ['react', 'react-dom', 'scheduler'],
     },
     optimizeDeps: {
-      include: ['react', 'react-dom', 'react-dom/client', 'react-router-dom', 'zustand', 'lucide-react'],
+      include: ['react', 'react-dom', 'react-dom/client', 'react-router-dom', 'lucide-react'],
       esbuildOptions: {
         define: {
           global: 'globalThis',
