@@ -117,7 +117,7 @@ const OperativeShelfArea: React.FC<OperativeShelfAreaProps> = ({ engine, config,
     confirmModal, setConfirmModal,
     scanMethodPickerOpen, pendingAction,
     showCameraQR, setShowCameraQR, showCameraOCR, setShowCameraOCR, showBarcodeForm, setShowBarcodeForm,
-    batchMode, batchArticles, batchProcessedCount,
+    batchMode, batchMethod, batchArticles, batchProcessedCount,
     subcontratacionMode, beginSubcontratacion, handleSubcontratacionResult, cancelSubcontratacion,
     additionalShelfPositions, showAddShelfModal, setShowAddShelfModal,
     showRetirarArticleList, showRetirarCellModal, retirarCellPosition, retirarCellItems,
@@ -137,6 +137,7 @@ const OperativeShelfArea: React.FC<OperativeShelfAreaProps> = ({ engine, config,
     cancelAction, applyScanMethod, beginBatchMode, showToast,
     prepareChangeMethod, scanMore, handleScanMethodPickerClose,
     handleStopBatch,
+    beginPistola, handlePistolaScan, pistolaChoice, setPistolaChoice, pickPistolaCandidate,
     handleScan, handleCellPress,
     handleUbicarConfirm, handleUbicarBatchConfirm, handleUbicarBatchStart,
     handleReprocesosUbicacionConfirm, handleReprocesosUbicacionSkip,
@@ -326,6 +327,11 @@ const OperativeShelfArea: React.FC<OperativeShelfAreaProps> = ({ engine, config,
     active: !!enableScanTray && action === 'idle' && !anyModalOpen,
     onScan: addToTray,
   });
+
+  // Ubicar con pistola: lee la hoja de ruta sin necesidad de foco en ningún campo.
+  const pistolaActive = batchMode && action === 'ubicar' && batchMethod === 'pistola' &&
+    !scanMethodPickerOpen && !confirmModal.open && !pistolaChoice && !processing;
+  useScannerCapture({ active: pistolaActive, onScan: handlePistolaScan, minLength: 3 });
 
   const handleSaveNota = useCallback(async (nota: string, locationId: string) => {
     try {
@@ -530,6 +536,11 @@ const OperativeShelfArea: React.FC<OperativeShelfAreaProps> = ({ engine, config,
               </button>
             </div>
           </div>
+          {pistolaActive && (
+            <p className="text-xs font-bold text-blue-700 bg-blue-50 border border-blue-200 rounded-lg px-2 py-1.5 mb-2">
+              Pistola lista: escanea las hojas de ruta, luego toca las celdas y ubica
+            </p>
+          )}
           {batchArticles.length > 0 && (
             <div className="max-h-40 overflow-y-auto bg-slate-50 rounded-lg px-2 py-1 mb-2">
               {batchArticles.map((a, i) => (
@@ -724,9 +735,37 @@ const OperativeShelfArea: React.FC<OperativeShelfAreaProps> = ({ engine, config,
             ? beginSubcontratacion
             : undefined
         }
+        onPistola={
+          ['CARRETILLERO', 'ADMIN', 'SUPERADMIN'].includes(config.role) &&
+          (pendingAction === 'ubicar' || (batchMode && action === 'ubicar'))
+            ? (batchMode ? () => applyScanMethod('pistola') : beginPistola)
+            : undefined
+        }
         onClose={handleScanMethodPickerClose}
         kioskMode={forceSingleBlock}
       />
+
+      {pistolaChoice && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4" role="dialog" aria-label="Elegir OF">
+          <div className="w-full max-w-sm bg-white rounded-2xl shadow-xl p-4 space-y-2">
+            <h3 className="text-lg font-black text-slate-900">
+              {pistolaChoice.candidates.length > 1 ? `Hay varias OF con el número ${pistolaChoice.digits}` : `La OF ${pistolaChoice.digits} está cerrada`}
+            </h3>
+            <p className="text-sm text-slate-600">{pistolaChoice.candidates.length > 1 ? '¿Cuál es?' : '¿Es esta?'}</p>
+            {pistolaChoice.candidates.map((c) => (
+              <button
+                key={`${c.of}-${c.article.code}`}
+                type="button"
+                onClick={() => pickPistolaCandidate(c)}
+                className="w-full min-h-[48px] rounded-xl border-2 border-cyan-300 bg-cyan-50 hover:bg-cyan-100 px-3 py-2 text-left font-mono font-bold text-slate-900 active:scale-95 transition-all"
+              >
+                {c.of} · {c.article.code}{c.closed ? ' (cerrada)' : ''}
+              </button>
+            ))}
+            <button type="button" onClick={() => setPistolaChoice(null)} className="w-full min-h-[44px] rounded-xl bg-slate-200 text-slate-700 font-bold">Ninguna</button>
+          </div>
+        </div>
+      )}
 
       {showCameraQR && (
         <React.Suspense fallback={<div className="p-4 text-center">Cargando escáner…</div>}>

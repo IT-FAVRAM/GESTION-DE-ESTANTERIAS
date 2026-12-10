@@ -1,5 +1,6 @@
 import React, { useMemo, useState, useCallback, useEffect, useRef } from 'react';
 import { Check, Search } from 'lucide-react';
+import { useScannerCapture } from '../../hooks/useScannerCapture';
 import { parseScanInput } from '../../lib/qrParser';
 import { canonicalOrderFab } from '../../lib/erp/ofNormalize';
 import { extractBareOfDigits } from '../../lib/erp/ofNumberResolver';
@@ -208,8 +209,8 @@ const RetirarArticleList: React.FC<RetirarArticleListProps> = ({ locations, shel
     setScanned((prev) => [...keys, ...prev.filter((k) => !keys.includes(k))]);
   };
 
-  const handleSearchEnter = () => {
-    const raw = query.trim();
+  const handleSearchEnter = (scanned?: string) => {
+    const raw = (scanned ?? query).trim();
     if (!raw) return;
     // Hoja de ruta: solo el número de la OF. La lista ya trae lo que hay en la estantería,
     // así que se busca ahí. Una pieza (o sus parciales) se marca sola; si hay varias OF
@@ -245,6 +246,8 @@ const RetirarArticleList: React.FC<RetirarArticleListProps> = ({ locations, shel
       setQuery('');
       return;
     }
+    // La pistola leyó un texto que no es OF ni artículo//OF: se usa como filtro.
+    if (scanned !== undefined) { setQuery(raw); return; }
     // Texto normal: si el filtro deja una sola pieza, Enter la marca.
     if (visibleRows.length === 1) {
       selectKeys([visibleRows[0].key]);
@@ -279,6 +282,9 @@ const RetirarArticleList: React.FC<RetirarArticleListProps> = ({ locations, shel
     }
     onConfirm(chosenItems);
   };
+
+  // La pistola escribe en el campo solo si tiene el foco (no en tablet): se captura aparte.
+  useScannerCapture({ active: !confirmingMany, onScan: handleSearchEnter, minLength: 3 });
 
   if (confirmingMany) {
     const positions = new Set(chosenItems.map((i) => i.position)).size;

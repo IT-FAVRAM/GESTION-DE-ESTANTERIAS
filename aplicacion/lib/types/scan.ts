@@ -2,7 +2,7 @@
  * Tipos compartidos para escaneo de artículos
  */
 
-export type ScanMethod = 'manual' | 'barcode' | 'ocr';
+export type ScanMethod = 'manual' | 'barcode' | 'ocr' | 'pistola';
 
 export interface ParsedScan {
   articleCode: string;

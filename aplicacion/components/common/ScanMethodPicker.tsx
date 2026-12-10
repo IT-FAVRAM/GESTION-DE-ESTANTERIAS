@@ -11,6 +11,8 @@ interface ScanMethodPickerProps {
   onSelectList?: () => void;
   /** UBICAR (carretillero/admin): flujo de SUBCONTRATACIÓN (foto etiqueta o código manual). */
   onSubcontratacion?: () => void;
+  /** UBICAR (carretillero): pistola de códigos de barras; escanea uno o varios y luego se eligen las celdas. */
+  onPistola?: () => void;
   onClose: () => void;
   /** Modo kiosko: solo mostrar opción manual. */
   kioskMode?: boolean;
@@ -23,6 +25,7 @@ const ScanMethodPicker: React.FC<ScanMethodPickerProps> = ({
   onBatch,
   onSelectList,
   onSubcontratacion,
+  onPistola,
   onClose,
   kioskMode = false,
 }) => {
@@ -59,6 +62,19 @@ const ScanMethodPicker: React.FC<ScanMethodPickerProps> = ({
         </div>
 
         <div className="p-4 space-y-2">
+          {onPistola && (
+            <button
+              type="button"
+              onClick={onPistola}
+              className="w-full rounded-xl border-2 border-blue-300 hover:border-blue-600 bg-blue-50 px-4 py-3 text-left transition-colors shadow-sm hover:shadow-md"
+            >
+              <span className="font-bold text-blue-900">Pistola (código de barras)</span>
+              <span className="block text-xs text-blue-700/80 mt-0.5">
+                Escanea la hoja de ruta de uno o varios artículos; luego eliges las celdas
+              </span>
+            </button>
+          )}
+
           {/* Escaneo con cámara — oculto tras FEATURE_CAMERA_QR_SCAN.
               El ERP no puede imprimir etiquetas con OF + artículo, así que no
               hay nada que leer. La pistola USB no pasa por aquí y sigue activa. */}

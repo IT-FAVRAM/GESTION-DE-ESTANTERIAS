@@ -31,6 +31,7 @@ import { inventoryApi } from '../lib/api/inventoryApi';
 import { getOperationalSession } from '../lib/operationalSession';
 import { parseCallableError } from '../lib/callableError';
 import { canonicalOrderFab } from '../lib/erp/ofNormalize';
+import { extractBareOfDigits, resolveOfByNumber, type OfCandidate } from '../lib/erp/ofNumberResolver';
 import { isReprocesosLocation, getShelfDefinition } from '../lib/firestoreSchema';
 import { validateContiguity } from '../lib/contiguityValidator';
 import type { LocationItem } from '../lib/schema/locations';
@@ -343,6 +344,7 @@ export function useOperativeShelf({
     setBatchArticles([]);
     setBatchMethod(null);
     setBatchProcessedCount(0);
+    setPistolaChoice(null);
     setSubcontratacionMode(false);
     setAdditionalShelfPositions([]);
     setShowAddShelfModal(false);
@@ -692,6 +694,7 @@ export function useOperativeShelf({
     setShowCameraOCR(false);
     setShowBarcodeForm(false);
     if (method === 'manual') setScannerActive(true);
+    else if (method === 'pistola') { /* la captura global de la pistola se activa sola en lote */ }
     else if (method === 'barcode') setShowBarcodeForm(true);
     else setShowCameraOCR(true);
   }, []);
@@ -725,6 +728,23 @@ export function useOperativeShelf({
     // Abrir selector de método de escaneo (bloqueante hasta elegir).
     setScanMethodPickerOpen(true);
   }, [pendingAction]);
+
+  /** UBICAR con pistola: lote que se llena escaneando; después se eligen las celdas. */
+  const beginPistola = useCallback(() => {
+    setScanMethodPickerOpen(false);
+    setAction('ubicar');
+    setPendingAction(null);
+    setScanData(null);
+    setBatchMode(true);
+    setBatchArticles([]);
+    setBatchMethod('pistola');
+    setBatchProcessedCount(0);
+    setSelectedPositions([]);
+    setScannerActive(false);
+    setShowCameraQR(false);
+    setShowCameraOCR(false);
+    setShowBarcodeForm(false);
+  }, []);
 
   // ── SUBCONTRATACIÓN ──────────────────────────────────────────────────────────
   /**
@@ -1238,6 +1258,7 @@ export function useOperativeShelf({
       const reactivate = () => {
         const m = batchMethod ?? 'manual';
         if (m === 'manual') setScannerActive(true);
+        else if (m === 'pistola') return;
         else setTimeout(() => activateMethod(m), 300);
       };
       const duplicate = batchArticles.some((a) => a.articleCode === articleCode && a.orderFab === orderFab);
@@ -1400,6 +1421,43 @@ export function useOperativeShelf({
       }
       return;
     }
+  };
+
+  // ── Pistola (ubicar en lote) ────────────────────────────────────────────────
+  // Lo que lee la pistola: «artículo // OF» o solo el número de la hoja de ruta (5 dígitos).
+  // El número se busca en el ERP: abiertas primero, luego cerradas; si hay varias, se pregunta.
+  const [pistolaChoice, setPistolaChoice] = useState<{ digits: string; candidates: OfCandidate[] } | null>(null);
+  const handleScanRef = useRef(handleScan);
+  handleScanRef.current = handleScan;
+  const pistolaQueueRef = useRef<Promise<void>>(Promise.resolve());
+
+  const processPistolaScan = async (raw: string) => {
+    const parsed = parseScanInput(raw);
+    if (parsed.success) { await handleScanRef.current(parsed); return; }
+    const digits = extractBareOfDigits(raw);
+    if (!digits) { showToast('error', `Código no reconocido: ${raw.slice(0, 30)}`); return; }
+    const res = await resolveOfByNumber(digits);
+    if (res.kind === 'found' && !res.candidate.closed) {
+      await handleScanRef.current({ success: true, data: { articleCode: res.candidate.article.code, orderFab: res.candidate.of } });
+    } else if (res.kind === 'found' || res.kind === 'choose') {
+      setPistolaChoice({ digits, candidates: res.kind === 'found' ? [res.candidate] : res.candidates });
+    } else if (res.kind === 'unavailable') {
+      showToast('error', `No se pudo consultar la OF ${digits} en el ERP. Vuelve a escanear.`);
+    } else {
+      showToast('error', `La OF ${digits} no existe en el ERP`);
+    }
+  };
+
+  /** Escaneos seguidos: se procesan de uno en uno para que ninguno pise al anterior. */
+  const handlePistolaScan = (raw: string) => {
+    pistolaQueueRef.current = pistolaQueueRef.current
+      .then(() => processPistolaScan(raw))
+      .catch((err) => { showToast('error', `Error al leer el código: ${err instanceof Error ? err.message : String(err)}`); });
+  };
+
+  const pickPistolaCandidate = (candidate: OfCandidate) => {
+    setPistolaChoice(null);
+    void handleScanRef.current({ success: true, data: { articleCode: candidate.article.code, orderFab: candidate.of } });
   };
 
   // ── Cell press ──────────────────────────────────────────────────────────────
@@ -2038,6 +2096,7 @@ export function useOperativeShelf({
     startAction, cancelAction, finishAction, showToast,
     applyScanMethod, beginBatchMode,
     prepareChangeMethod, scanMore, handleScanMethodPickerClose,
+    beginPistola, handlePistolaScan, pistolaChoice, setPistolaChoice, pickPistolaCandidate,
     handleScan, handleCellPress,
     handleUbicarConfirm, handleUbicarBatchConfirm, handleUbicarBatchStart, handleStopBatch,
     handleReprocesosUbicacionConfirm, handleReprocesosUbicacionSkip,
