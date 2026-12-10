@@ -96,6 +96,7 @@ const JefeSeccionOperativo: React.FC<{
           setShelfCode={handleShelfChange}
           accessibleShelves={sectionShelfCodes}
           enableShelfSidebar
+          hideKpiStrip
         />
       </main>
 

@@ -50,6 +50,9 @@ export const SHELF_TO_SECTION: Record<string, WarehouseSection> = {
   CAM: 'AUTOPLEGADORA',
   CRP: 'AUTOPLEGADORA',
   ARO: 'AUTOPLEGADORA',
+  // Materiales de Mecanizado: los ve el jefe de la sección además del botón MATERIALES del kiosko.
+  MT1: 'PRENSAS_MECANIZADO',
+  MT2: 'PRENSAS_MECANIZADO',
 };
 
 /**

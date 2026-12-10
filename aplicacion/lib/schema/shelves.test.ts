@@ -1,3 +1,4 @@
+import { getShelvesForSection } from './sections';
 import { describe, it, expect } from 'vitest';
 import {
   parseLocationId,
@@ -336,5 +337,13 @@ describe('Materiales de Mecanizado: orden y colores', () => {
       'ALUMINIO', 'ALUMINIO', 'INOXIDABLE', 'INOXIDABLE', 'INOXIDABLE', 'INOXIDABLE',
       'ALUMINIO', 'ALUMINIO', 'ALUMINIO', 'INOXIDABLE',
     ]);
+  });
+});
+
+describe('Jefe de Prensas-Mecanizado', () => {
+  it('ve las estanterías de materiales de su sección', () => {
+    const codes = getShelvesForSection('PRENSAS_MECANIZADO');
+    expect(codes).toEqual(expect.arrayContaining(['PRE', 'MT1', 'MT2']));
+    expect(codes).not.toContain('MEC');
   });
 });

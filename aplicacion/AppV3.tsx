@@ -215,7 +215,7 @@ const AppV3: React.FC = () => {
           <OfflineIndicator />
           <OfflineDebugPanel />
           <PushToast notification={pushNotif} onClose={() => setPushNotif(null)} />
-          <CarretilleroView chatButton={chatFab} />
+          <CarretilleroView />
         </>
       </Suspense>
     );
@@ -251,7 +251,7 @@ const AppV3: React.FC = () => {
           <OfflineIndicator />
           <OfflineDebugPanel />
           <PushToast notification={pushNotif} onClose={() => setPushNotif(null)} />
-          {(section || '').toUpperCase() === 'PUNZONADO' ? <PunzonadoView chatButton={chatFab} /> : <JefeSeccionView chatButton={chatFab} />}
+          {(section || '').toUpperCase() === 'PUNZONADO' ? <PunzonadoView /> : <JefeSeccionView />}
           {urgentMissedModal}
         </>
       </Suspense>
@@ -281,7 +281,7 @@ const AppV3: React.FC = () => {
           <OfflineIndicator />
           <OfflineDebugPanel />
           <PushToast notification={pushNotif} onClose={() => setPushNotif(null)} />
-          <CarretilleroView chatButton={chatFab} />
+          <CarretilleroView />
         </>
       </Suspense>
     );
