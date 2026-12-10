@@ -7,7 +7,7 @@
 import React from 'react';
 import { Camera } from 'lucide-react';
 import type { ShelfLocationState } from '../../hooks/useShelf';
-import type { ShelfPhysicalBlock } from '../../lib/firestoreSchema';
+import type { ShelfPhysicalBlock, SlotMaterial } from '../../lib/firestoreSchema';
 import type { CellDragData } from './ShelfGridCell';
 import { formatDecimal } from '../../lib/numberFormat';
 import {
@@ -40,6 +40,13 @@ const PALETTES = {
 } as const;
 
 type PaletteKey = keyof typeof PALETTES;
+
+// Colores suaves de las baldas de materiales (hueco vacío / con material / borde).
+const MATERIAL_TINTS: Record<SlotMaterial, { empty: string; full: string; border: string }> = {
+  HIERRO: { empty: '#fee2e2', full: '#fecaca', border: '#f87171' },
+  ALUMINIO: { empty: '#fef9c3', full: '#fef08a', border: '#facc15' },
+  INOXIDABLE: { empty: '#dbeafe', full: '#bfdbfe', border: '#60a5fa' },
+};
 
 function getPaletteKey(shelfCode: string, zoneName?: string): PaletteKey {
   // Reprocesos de Calidad → estantería morada
@@ -83,6 +90,8 @@ interface RackSlotProps {
   dense?: boolean;
   /** Vista de color: ocupado en rojo y vacío en verde, sin códigos (salvo búsqueda o selección). */
   colorOnly?: boolean;
+  /** Material de la balda (estanterías de materiales): fondo de color suave. */
+  material?: SlotMaterial;
 }
 
 const RackSlot: React.FC<RackSlotProps> = ({
@@ -90,7 +99,7 @@ const RackSlot: React.FC<RackSlotProps> = ({
   isUrgent, isTechReview, isAluminio, isSelected, isHighlighted, isDragOver,
   showReprocessCosts, onPress, createEmpty, minHeight, shelfSurface,
   onCellDragStart, onCellDragEnter, onCellDragLeave, onCellDrop, highlightedItemKey,
-  dense = false, colorOnly = false,
+  dense = false, colorOnly = false, material,
 }) => {
   const items = location?.items ?? [];
   const photos = location?.photos ?? [];
@@ -227,7 +236,13 @@ const RackSlot: React.FC<RackSlotProps> = ({
   // Vista de color (kiosko): ocupado en rojo y vacío en verde, sin códigos.
   // Urgentes, técnica, aluminio, reprocesos y suelo conservan su aspecto y sus códigos;
   // búsqueda y selección muestran siempre su contenido.
-  const hideCodes = colorOnly && !isSelected && !isHighlighted
+  const tint = material && !isSelected && !isHighlighted && !isUrgent && !isFloor ? MATERIAL_TINTS[material] : null;
+  if (tint) {
+    wrapBg = isEmpty ? tint.empty : tint.full;
+    wrapBorder = tint.border;
+    itemBg = 'rgba(255,255,255,0.75)';
+  }
+  const hideCodes = colorOnly && !tint && !isSelected && !isHighlighted
     && !isUrgent && !isTechReview && !isAluminio && !isReproces && !isFloor;
   if (hideCodes) {
     wrapBg = isEmpty ? '#bbf7d0' : '#fecaca';
@@ -547,6 +562,7 @@ const ShelfRackView: React.FC<ShelfRackViewProps> = ({
                     minHeight={slotMinH - (dense ? 4 : 12)}
                     dense={dense}
                     colorOnly={colorOnly}
+                    material={block.slotMaterials?.[pos]}
                     shelfSurface={palette.shelfSurface}
                     onCellDragStart={onCellDragStart}
                     onCellDragEnter={onCellDragEnter}

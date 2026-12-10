@@ -319,3 +319,22 @@ describe('ALL_SHELVES', () => {
 });
 
 
+
+describe('Materiales de Mecanizado: orden y colores', () => {
+  it('MT1 numera la izquierda 012-008 y la derecha 005-001 de arriba abajo', () => {
+    const rows = getShelfDefinition('MT1')!.layout.physicalBlocks![0].rows;
+    expect(rows.map((r) => r[0])).toEqual(['MAT. MEC 012', 'MAT. MEC 011', 'MAT. MEC 010', 'MAT. MEC 009', 'MAT. MEC 008']);
+    expect(rows.map((r) => r[2])).toEqual(['MAT. MEC 005', 'MAT. MEC 004', 'MAT. MEC 003', 'MAT. MEC 002', 'MAT. MEC 001']);
+    expect(rows.map((r) => r[1])).toEqual([null, null, 'MAT. MEC 007', 'MAT. MEC 006', null]);
+  });
+
+  it('MT2: izquierda hierro y derecha aluminio/inoxidable por tramos', () => {
+    const m = getShelfDefinition('MT2')!.layout.physicalBlocks![0].slotMaterials!;
+    const col = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => m[`MAT. MEC ${String(a + i).padStart(3, '0')}`]);
+    expect(new Set(col(13, 22))).toEqual(new Set(['HIERRO']));
+    expect(col(23, 32)).toEqual([
+      'ALUMINIO', 'ALUMINIO', 'INOXIDABLE', 'INOXIDABLE', 'INOXIDABLE', 'INOXIDABLE',
+      'ALUMINIO', 'ALUMINIO', 'ALUMINIO', 'INOXIDABLE',
+    ]);
+  });
+});

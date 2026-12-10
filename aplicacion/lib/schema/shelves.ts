@@ -27,6 +27,9 @@ export interface ShelfZone {
 
 export type SlotDef = number | string | null;
 
+/** Material de una balda de Mecanizado: pinta el hueco (rojo suave, amarillo suave, azul suave). */
+export type SlotMaterial = 'HIERRO' | 'ALUMINIO' | 'INOXIDABLE';
+
 export interface ShelfPhysicalBlock {
   id: string;
   title: string;
@@ -34,11 +37,19 @@ export interface ShelfPhysicalBlock {
   zoneName?: string;
   fullWidth?: boolean;
   rows: Array<Array<SlotDef>>;
+  /** Material por ubicación (clave = texto de la ubicación); solo estanterías de materiales. */
+  slotMaterials?: Record<string, SlotMaterial>;
   /** Ubicación de SUELO: franja a sangre a lo ancho de toda la estantería, bajo el rack. */
   floorPosition?: string;
 }
 
 // ── SHELF DEFINITIONS ────────────────────────────────────────────────────────
+
+const materialRange = (from: number, to: number, material: SlotMaterial): Record<string, SlotMaterial> => {
+  const out: Record<string, SlotMaterial> = {};
+  for (let n = from; n <= to; n++) out[`MAT. MEC ${String(n).padStart(3, '0')}`] = material;
+  return out;
+};
 
 export const SHELF_DEFINITIONS: Shelf[] = [
   {
@@ -518,13 +529,13 @@ export const SHELF_DEFINITIONS: Shelf[] = [
           title: 'Materiales Mecanizado 1',
           subtitle: '2 columnas de 5 + 2 baldas centrales · MAT. MEC 001-012',
           zoneName: 'MATERIALES',
-          // Columnas laterales 001-005 y 006-010; las dos baldas del centro son 011 y 012.
+          // Izquierda 012-008 y derecha 005-001 (de arriba abajo); centro: 007 y 006.
           rows: [
-            ['MAT. MEC 001', null,           'MAT. MEC 006'],
-            ['MAT. MEC 002', 'MAT. MEC 011', 'MAT. MEC 007'],
-            ['MAT. MEC 003', null,           'MAT. MEC 008'],
-            ['MAT. MEC 004', 'MAT. MEC 012', 'MAT. MEC 009'],
-            ['MAT. MEC 005', null,           'MAT. MEC 010'],
+            ['MAT. MEC 012', null,           'MAT. MEC 005'],
+            ['MAT. MEC 011', null,           'MAT. MEC 004'],
+            ['MAT. MEC 010', 'MAT. MEC 007', 'MAT. MEC 003'],
+            ['MAT. MEC 009', 'MAT. MEC 006', 'MAT. MEC 002'],
+            ['MAT. MEC 008', null,           'MAT. MEC 001'],
           ],
         },
       ],
@@ -544,7 +555,14 @@ export const SHELF_DEFINITIONS: Shelf[] = [
           title: 'Materiales Mecanizado 2',
           subtitle: '2 columnas de 10 · MAT. MEC 013-032',
           zoneName: 'MATERIALES',
-          // Columna izquierda 013-022 y derecha 023-032, de arriba abajo.
+          // Columna izquierda 013-022 (hierro) y derecha 023-032, de arriba abajo.
+          slotMaterials: {
+            ...materialRange(13, 22, 'HIERRO'),
+            ...materialRange(23, 24, 'ALUMINIO'),
+            ...materialRange(25, 28, 'INOXIDABLE'),
+            ...materialRange(29, 31, 'ALUMINIO'),
+            ...materialRange(32, 32, 'INOXIDABLE'),
+          },
           rows: [
             ['MAT. MEC 013', 'MAT. MEC 023'],
             ['MAT. MEC 014', 'MAT. MEC 024'],
