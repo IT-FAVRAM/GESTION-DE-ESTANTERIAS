@@ -12,12 +12,19 @@
 import React from 'react';
 import type { OfLookupState } from '../../hooks/useOfLookup';
 import type { ErpOfArticle } from '../../lib/erp/ofLookupApi';
+import type { OfCandidate } from '../../lib/erp/ofNumberResolver';
 
 interface OfLookupIndicatorProps extends Pick<OfLookupState, 'status' | 'article' | 'articles' | 'normalizedOf'> {
   /** Paleta del contenedor. `ScannerInput` es claro; los modales, oscuros. */
   tone?: 'light' | 'dark';
   /** Llamado cuando el operario resuelve una OF ambigua eligiendo un artículo. */
   onPickArticle?: (article: ErpOfArticle) => void;
+  /** Candidatas (OF + artículo) cuando el número solo no basta para saber cuál es. */
+  candidates?: OfCandidate[];
+  /** La OF encontrada ya está cerrada (terminada o anulada). */
+  closed?: boolean;
+  /** Llamado cuando el operario elige una de las candidatas. */
+  onPickCandidate?: (candidate: OfCandidate) => void;
   /**
    * Lo que hay ahora mismo en el campo artículo. Si no coincide con lo que dice
    * el ERP, avisamos: suele ser una errata al teclear o una etiqueta cambiada.
@@ -47,6 +54,9 @@ const OfLookupIndicator: React.FC<OfLookupIndicatorProps> = ({
   normalizedOf,
   tone = 'light',
   onPickArticle,
+  candidates = [],
+  closed = false,
+  onPickCandidate,
   typedArticle = '',
 }) => {
   const c = TONES[tone];
@@ -89,9 +99,31 @@ const OfLookupIndicator: React.FC<OfLookupIndicatorProps> = ({
     }
 
     return (
-      <p className={`text-xs font-bold ${c.ok}`} aria-live="polite">
-        ✓ Artículo obtenido del ERP ({normalizedOf})
+      <p className={`text-xs font-bold ${closed ? c.warn : c.ok}`} aria-live="polite">
+        ✓ Artículo obtenido del ERP ({normalizedOf}){closed ? ' · OF cerrada' : ''}
       </p>
+    );
+  }
+
+  if (status === 'choose') {
+    return (
+      <div className="space-y-1.5" aria-live="polite">
+        <p className={`text-xs font-bold ${c.warn}`}>
+          Hay varias OF con ese número. ¿Cuál es?
+        </p>
+        <div className="flex flex-wrap gap-1.5">
+          {candidates.map((candidate) => (
+            <button
+              key={`${candidate.of}-${candidate.article.code}`}
+              type="button"
+              onClick={() => onPickCandidate?.(candidate)}
+              className={`px-2.5 py-2 min-h-11 rounded-lg border font-bold text-xs transition-colors ${c.pickBtn}`}
+            >
+              {candidate.of} · {candidate.article.code}{candidate.closed ? ' (cerrada)' : ''}
+            </button>
+          ))}
+        </div>
+      </div>
     );
   }
 

@@ -10,11 +10,13 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Check, Keyboard, ScanBarcode, ScanText } from 'lucide-react';
 import type { ScanParseResult } from '../../lib/qrParser';
 import { parseScanInput } from '../../lib/qrParser';
+import { extractBareOfDigits } from '../../lib/erp/ofNumberResolver';
 import { FEATURE_CAMERA_QR_SCAN } from '../../lib/featureFlags';
 import { useOfLookup } from '../../hooks/useOfLookup';
 import OfLookupIndicator from '../erp/OfLookupIndicator';
 import type { ErpOfArticle } from '../../lib/erp/ofLookupApi';
-import { canonicalOrderFab, defaultOfPrefix, isBareOfPrefix, isOverlongOf } from '../../lib/erp/ofNormalize';
+import type { OfCandidate } from '../../lib/erp/ofNumberResolver';
+import { canonicalOrderFab, defaultOfPrefix, isBareOfPrefix, isOverlongOf, normalizeOf } from '../../lib/erp/ofNormalize';
 
 interface ScannerInputProps {
   onScan: (result: ScanParseResult) => void;
@@ -122,18 +124,44 @@ const ScannerInput: React.FC<ScannerInputProps> = ({
     setArticleInput(code);
   }, []);
 
+  // La pistola deja el número de la hoja de ruta (5 dígitos) tras el prefijo del año y
+  // pulsa Enter: ese Enter marca que la OF ya está "entregada" y, en cuanto el ERP
+  // resuelva una sola OF abierta, el artículo se añade solo (sin pulsar nada más).
+  const submitOnResolveRef = useRef(false);
+  const ofInputRef = useRef(ofInput);
+  useEffect(() => {
+    ofInputRef.current = ofInput;
+  }, [ofInput]);
+
   const ofLookup = useOfLookup(ofInput, {
     enabled: dualField && !ofOptional,
-    onResolved: (article) => {
+    resolveByNumber: true,
+    onResolved: (article, resolvedOf, closed) => {
       const code = article.code.toUpperCase();
       const current = articleInputRef.current;
       const untouched = current.trim() === '' || current === lastAutoFilledRef.current;
+      // La búsqueda por número puede dar una OF de otro año: se refleja en el campo.
+      if (normalizeOf(ofInputRef.current) !== resolvedOf) setOfInput(resolvedOf);
       if (untouched) {
         lastAutoFilledRef.current = code;
         setArticleInput(code);
       }
+      // Una OF cerrada no se añade sola: queda a la vista para confirmar.
+      if (submitOnResolveRef.current && untouched && !closed) {
+        submitOnResolveRef.current = false;
+        onScan({ success: true, data: { articleCode: code, orderFab: resolvedOf } });
+        setArticleInput('');
+        setOfInput(ofOptional ? '' : defaultOfPrefix());
+        lastAutoFilledRef.current = null;
+        ofRef.current?.focus();
+      }
     },
   });
+
+  const pickOfCandidate = (candidate: OfCandidate) => {
+    submitOnResolveRef.current = true;
+    ofLookup.pickCandidate(candidate);
+  };
 
   // Limpiar al desactivar
   useEffect(() => {
@@ -232,6 +260,7 @@ const ScannerInput: React.FC<ScannerInputProps> = ({
         handleDualSubmit();
         return;
       }
+      submitOnResolveRef.current = !!extractBareOfDigits(ofInput.replace(/^OF\d{2}-/i, ''));
       inputRef.current?.focus();
     }
   };
@@ -389,7 +418,7 @@ const ScannerInput: React.FC<ScannerInputProps> = ({
                   ref={ofRef}
                   type="text"
                   value={ofInput}
-                  onChange={(e) => { setOfInput(e.target.value); setFormError(null); }}
+                  onChange={(e) => { submitOnResolveRef.current = false; setOfInput(e.target.value); setFormError(null); }}
                   onKeyDown={handleOfKeyDown}
                   onFocus={handleOfFocus}
                   placeholder={ofOptional ? 'Sin OF (opcional)' : 'OF25-1234'}
@@ -406,6 +435,9 @@ const ScannerInput: React.FC<ScannerInputProps> = ({
                   article={ofLookup.article}
                   articles={ofLookup.articles}
                   normalizedOf={ofLookup.normalizedOf}
+                  candidates={ofLookup.candidates}
+                  closed={ofLookup.closed}
+                  onPickCandidate={pickOfCandidate}
                   typedArticle={articleInput}
                   onPickArticle={applyErpArticle}
                   tone="light"
@@ -467,7 +499,7 @@ const ScannerInput: React.FC<ScannerInputProps> = ({
               ref={ofRef}
               type="text"
               value={ofInput}
-              onChange={(e) => { setOfInput(e.target.value); setFormError(null); }}
+              onChange={(e) => { submitOnResolveRef.current = false; setOfInput(e.target.value); setFormError(null); }}
               onKeyDown={handleOfKeyDown}
               onFocus={handleOfFocus}
               placeholder={ofOptional ? "Sin OF (opcional)" : "Nº OF (ej: OF25-1234)"}
@@ -484,6 +516,9 @@ const ScannerInput: React.FC<ScannerInputProps> = ({
               article={ofLookup.article}
               articles={ofLookup.articles}
               normalizedOf={ofLookup.normalizedOf}
+              candidates={ofLookup.candidates}
+              closed={ofLookup.closed}
+              onPickCandidate={pickOfCandidate}
               typedArticle={articleInput}
               onPickArticle={applyErpArticle}
               tone="light"

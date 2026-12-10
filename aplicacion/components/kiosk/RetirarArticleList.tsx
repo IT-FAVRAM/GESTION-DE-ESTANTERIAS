@@ -2,6 +2,7 @@ import React, { useMemo, useState, useCallback, useEffect, useRef } from 'react'
 import { Check, Search } from 'lucide-react';
 import { parseScanInput } from '../../lib/qrParser';
 import { canonicalOrderFab } from '../../lib/erp/ofNormalize';
+import { extractBareOfDigits } from '../../lib/erp/ofNumberResolver';
 import type { ShelfLocationState } from '../../hooks/useShelf';
 import { isUrgentLocation } from '../../lib/firestoreSchema';
 import type { UrgentAlert } from '../../lib/firestoreSchema';
@@ -15,6 +16,12 @@ const posOrder = (position: string): number => {
   const m = position.match(/(\d+)\s*$/);
   return m ? parseInt(m[1], 10) : Number.MAX_SAFE_INTEGER;
 };
+
+/** Grupo de arriba con lo escaneado: lo último que se lee queda lo primero de la lista. */
+const SCANNED_GROUP = '__ESCANEADOS__';
+
+/** Los 5 dígitos de la OF de una fila (OF26-05481 → 05481), o null si no tiene formato de OF. */
+const ofDigitsOf = (orderFab: string): string | null => /^OF\d{2}-(\d{5})$/.exec(canonicalOrderFab(orderFab))?.[1] ?? null;
 
 /** A partir de cuántos artículos se pide una segunda confirmación. */
 const CONFIRM_THRESHOLD = 3;
@@ -150,7 +157,11 @@ const RetirarArticleList: React.FC<RetirarArticleListProps> = ({ locations, shel
     rows.length === 1 ? new Set([rows[0].key]) : new Set()
   );
 
+  // Claves de lo escaneado, la más reciente primero: suben al principio de la lista.
+  const [scanned, setScanned] = useState<string[]>([]);
+
   const toggle = useCallback((key: string) => {
+    setScanned((prev) => prev.filter((k) => k !== key));
     setSelected((prev) => {
       const next = new Set(prev);
       if (next.has(key)) next.delete(key);
@@ -173,12 +184,18 @@ const RetirarArticleList: React.FC<RetirarArticleListProps> = ({ locations, shel
     || row.lead.orderFab.toUpperCase().replace(/\s+/g, '').includes(q),
   [q]);
   const visibleRows = useMemo(() => rows.filter(matchesQuery), [rows, matchesQuery]);
-  const visibleGroups = useMemo(
-    () => groupedRows
-      .map((g) => ({ ...g, rows: g.rows.filter(matchesQuery) }))
-      .filter((g) => g.rows.length > 0),
-    [groupedRows, matchesQuery],
-  );
+  const visibleGroups = useMemo(() => {
+    const rowByKey = new Map(rows.map((row) => [row.key, row]));
+    const topRows = scanned
+      .filter((key) => selected.has(key))
+      .map((key) => rowByKey.get(key))
+      .filter((row): row is RetirarRow => !!row && matchesQuery(row));
+    const topKeys = new Set(topRows.map((row) => row.key));
+    const rest = groupedRows
+      .map((g) => ({ ...g, rows: g.rows.filter((row) => matchesQuery(row) && !topKeys.has(row.key)) }))
+      .filter((g) => g.rows.length > 0);
+    return topRows.length > 0 ? [{ position: SCANNED_GROUP, rows: topRows }, ...rest] : rest;
+  }, [rows, scanned, selected, groupedRows, matchesQuery]);
 
   // Con pistola el campo tiene que tener el foco; en tablet táctil no, para no
   // sacar el teclado en pantalla nada más abrir.
@@ -186,12 +203,34 @@ const RetirarArticleList: React.FC<RetirarArticleListProps> = ({ locations, shel
     if (window.matchMedia?.('(pointer: fine)').matches) searchRef.current?.focus();
   }, []);
 
-  const selectKeys = (keys: string[]) =>
+  const selectKeys = (keys: string[]) => {
     setSelected((prev) => new Set([...prev, ...keys]));
+    setScanned((prev) => [...keys, ...prev.filter((k) => !keys.includes(k))]);
+  };
 
   const handleSearchEnter = () => {
     const raw = query.trim();
     if (!raw) return;
+    // Hoja de ruta: solo el número de la OF. La lista ya trae lo que hay en la estantería,
+    // así que se busca ahí. Una pieza (o sus parciales) se marca sola; si hay varias OF
+    // distintas con ese número, se filtra la lista para que el operario toque la suya.
+    const digits = extractBareOfDigits(raw);
+    if (digits) {
+      const hits = rows.filter((r) => ofDigitsOf(r.lead.orderFab) === digits);
+      const pieces = new Set(hits.map((r) => `${r.lead.articleCode.toUpperCase()}|${canonicalOrderFab(r.lead.orderFab)}`));
+      if (hits.length === 0) {
+        setScanMsg({ ok: false, text: `La OF ${digits} no está en esta estantería` });
+        setQuery('');
+      } else if (pieces.size === 1) {
+        selectKeys(hits.map((r) => r.key));
+        setScanMsg({ ok: true, text: `${hits[0].lead.articleCode} ${ofLabel(hits[0].lead.orderFab)} marcado${hits.length > 1 ? ` (${hits.length} parciales)` : ''}` });
+        setQuery('');
+      } else {
+        setQuery(digits);
+        setScanMsg({ ok: false, text: `Hay ${pieces.size} piezas con la OF ${digits}: toca la que sea` });
+      }
+      return;
+    }
     const parsed = parseScanInput(raw);
     if (parsed.success) {
       const { articleCode, orderFab } = parsed.data;
@@ -353,7 +392,7 @@ const RetirarArticleList: React.FC<RetirarArticleListProps> = ({ locations, shel
                 {/* Encabezado de ubicación */}
                 <div className="mb-2 px-2 py-1 flex items-center gap-2">
                   <p className="text-sm font-bold text-slate-300 uppercase tracking-wide">
-                    Posición {parseInt(group.position, 10) || group.position}
+                    {group.position === SCANNED_GROUP ? 'Escaneados' : `Posición ${parseInt(group.position, 10) || group.position}`}
                   </p>
                   {isUrgentPos(group.position) && (
                     <span className="shrink-0 text-[11px] font-black uppercase tracking-wide text-red-200 bg-red-600/30 border border-red-500/50 rounded-md px-1.5 py-0.5">
