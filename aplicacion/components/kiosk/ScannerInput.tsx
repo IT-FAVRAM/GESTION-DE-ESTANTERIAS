@@ -74,6 +74,19 @@ const ScannerInput: React.FC<ScannerInputProps> = ({
   // Modo dual-field
   const [articleInput, setArticleInput] = useState('');
   const [ofInput, setOfInput] = useState(() => (ofOptional ? '' : defaultOfPrefix()));
+  // Si el operario toca el año del campo OF, se respeta tal cual: no se busca el número en otros años
+  // hasta que se vacíe el formulario. La pistola solo añade dígitos tras el prefijo, sin tocarlo.
+  const [yearTouched, setYearTouched] = useState(false);
+  const resetOf = () => {
+    setOfInput(ofOptional ? '' : defaultOfPrefix());
+    setYearTouched(false);
+  };
+  const handleOfChange = (value: string) => {
+    submitOnResolveRef.current = false;
+    if (!ofOptional && value.slice(0, defaultOfPrefix().length).toUpperCase() !== defaultOfPrefix()) setYearTouched(true);
+    setOfInput(value);
+    setFormError(null);
+  };
   // Error de validación del propio formulario. En kiosko el formulario es un
   // modal que tapa el aviso general de la pantalla: sin esto el operario no veía
   // por qué no se aceptaba lo que había escrito.
@@ -135,7 +148,7 @@ const ScannerInput: React.FC<ScannerInputProps> = ({
 
   const ofLookup = useOfLookup(ofInput, {
     enabled: dualField && !ofOptional,
-    resolveByNumber: true,
+    resolveByNumber: !yearTouched,
     onResolved: (article, resolvedOf, closed) => {
       const code = article.code.toUpperCase();
       const current = articleInputRef.current;
@@ -151,7 +164,7 @@ const ScannerInput: React.FC<ScannerInputProps> = ({
         submitOnResolveRef.current = false;
         onScan({ success: true, data: { articleCode: code, orderFab: resolvedOf } });
         setArticleInput('');
-        setOfInput(ofOptional ? '' : defaultOfPrefix());
+        resetOf();
         lastAutoFilledRef.current = null;
         ofRef.current?.focus();
       }
@@ -168,7 +181,7 @@ const ScannerInput: React.FC<ScannerInputProps> = ({
     if (!active) {
       setInput('');
       setArticleInput('');
-      setOfInput(ofOptional ? '' : defaultOfPrefix());
+      resetOf();
       lastAutoFilledRef.current = null;
       setFormError(null);
       setFreeTextMode(false);
@@ -209,7 +222,7 @@ const ScannerInput: React.FC<ScannerInputProps> = ({
       const result = parseScanInput(scannedCombined);
       onScan(result);
       setArticleInput('');
-      setOfInput(ofOptional ? '' : defaultOfPrefix());
+      resetOf();
       lastAutoFilledRef.current = null;
       ofRef.current?.focus();
       return;
@@ -242,7 +255,7 @@ const ScannerInput: React.FC<ScannerInputProps> = ({
       data: { articleCode: article, orderFab: of || 'SIN-OF' },
     });
     setArticleInput('');
-    setOfInput(ofOptional ? '' : defaultOfPrefix());
+    resetOf();
     lastAutoFilledRef.current = null;
     ofRef.current?.focus();
   };
@@ -418,7 +431,7 @@ const ScannerInput: React.FC<ScannerInputProps> = ({
                   ref={ofRef}
                   type="text"
                   value={ofInput}
-                  onChange={(e) => { submitOnResolveRef.current = false; setOfInput(e.target.value); setFormError(null); }}
+                  onChange={(e) => handleOfChange(e.target.value)}
                   onKeyDown={handleOfKeyDown}
                   onFocus={handleOfFocus}
                   placeholder={ofOptional ? 'Sin OF (opcional)' : 'OF25-1234'}
@@ -499,7 +512,7 @@ const ScannerInput: React.FC<ScannerInputProps> = ({
               ref={ofRef}
               type="text"
               value={ofInput}
-              onChange={(e) => { submitOnResolveRef.current = false; setOfInput(e.target.value); setFormError(null); }}
+              onChange={(e) => handleOfChange(e.target.value)}
               onKeyDown={handleOfKeyDown}
               onFocus={handleOfFocus}
               placeholder={ofOptional ? "Sin OF (opcional)" : "Nº OF (ej: OF25-1234)"}
