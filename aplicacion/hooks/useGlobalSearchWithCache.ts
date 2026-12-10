@@ -12,6 +12,8 @@ import { COLLECTIONS, type ItemDoc, type HistoryEntryDoc } from '../lib/firestor
 import { parseLocationId } from '../lib/schema/shelves';
 import { listenForCacheUpdates } from '../lib/offline/bidirectionalSync';
 import { canonicalizeShelfCode } from '../domain/auth/sectionShelf';
+import { comparePositions, orderFabPrefixes, scoreItem, searchTermsOf } from '../lib/search/itemSearch';
+import { getLiveItems, subscribeLiveItems } from '../lib/offline/liveItems';
 
 export type GlobalSearchResult = {
   articleCode: string;
@@ -42,9 +44,10 @@ type UseGlobalSearchReturn = {
 };
 
 const SEARCH_DEBOUNCE_MS = 300;
+const LIVE_SEARCH_DEBOUNCE_MS = 100;
 const MAX_RESULTS = 50;
 
-const groupAndFilter = (
+export const groupAndFilter = (
   items: ItemDoc[],
   searchTerms: string[],
   currentShelfCode: string,
@@ -56,9 +59,12 @@ const groupAndFilter = (
     shelfCode: string;
     locationIds: string[];
     subcontratacion?: boolean;
+    score: number;
   }>();
 
   items.forEach((item) => {
+    const score = scoreItem(item, searchTerms);
+    if (score === 0) return;
     // Códigos legacy (MEC/PME) se fusionan en su vista canónica (PRE) para que
     // un artículo ubicado antes de la consolidación PRENSAS-MECANIZADO siga
     // siendo navegable: la estantería 'MEC' ya no existe en SHELF_DEFINITIONS.
@@ -69,7 +75,7 @@ const groupAndFilter = (
     const existing = groupedResults.get(groupKey);
     if (existing) {
       const combinedLocationIds = Array.from(new Set([...existing.locationIds, ...item.locationIds]));
-      groupedResults.set(groupKey, { ...existing, locationIds: combinedLocationIds, subcontratacion: existing.subcontratacion || item.subcontratacion });
+      groupedResults.set(groupKey, { ...existing, locationIds: combinedLocationIds, subcontratacion: existing.subcontratacion || item.subcontratacion, score: Math.max(existing.score, score) });
     } else {
       groupedResults.set(groupKey, {
         articleCode: item.articleCode,
@@ -78,16 +84,15 @@ const groupAndFilter = (
         shelfCode: canonicalShelfCode,
         locationIds: [...item.locationIds],
         subcontratacion: item.subcontratacion,
+        score,
       });
     }
   });
 
-  const filteredResults: GlobalSearchResult[] = [];
+  const filteredResults: Array<GlobalSearchResult & { score: number }> = [];
 
   groupedResults.forEach((group) => {
-    const { articleCode, orderFab, aggregateKey, shelfCode, locationIds, subcontratacion } = group;
-    const matchesQuery = searchTerms.some((term) => articleCode.includes(term) || orderFab.includes(term));
-    if (!matchesQuery) return;
+    const { articleCode, orderFab, aggregateKey, shelfCode, locationIds, subcontratacion, score } = group;
 
     const positionObjects = locationIds
       .map((id) => parseLocationId(id))
@@ -95,7 +100,7 @@ const groupAndFilter = (
       .map((pos) => ({ ...pos, shelfCode: canonicalizeShelfCode(pos.shelfCode) ?? pos.shelfCode }))
       .sort((a, b) => {
         if (a.shelfCode !== b.shelfCode) return a.shelfCode.localeCompare(b.shelfCode);
-        return parseInt(a.position, 10) - parseInt(b.position, 10);
+        return comparePositions(a.position, b.position);
       });
 
     const positions = positionObjects.map((pos) => `${pos.shelfCode}_${pos.position}`);
@@ -107,6 +112,7 @@ const groupAndFilter = (
       articleCode, orderFab, aggregateKey, shelfCode,
       positions: uniquePositions, locationIds, matchesCurrentShelf, matchLabel,
       ...(subcontratacion ? { subcontratacion: true } : {}),
+      score,
     });
   });
 
@@ -117,10 +123,11 @@ const groupAndFilter = (
     // Entre los del mismo tipo, current shelf first
     if (a.matchesCurrentShelf && !b.matchesCurrentShelf) return -1;
     if (!a.matchesCurrentShelf && b.matchesCurrentShelf) return 1;
-    return a.matchLabel.localeCompare(b.matchLabel);
+    if (a.score !== b.score) return b.score - a.score;
+    return a.matchLabel.localeCompare(b.matchLabel, 'es', { numeric: true });
   });
 
-  return filteredResults;
+  return filteredResults.slice(0, MAX_RESULTS).map(({ score: _score, ...result }) => result);
 };
 
 export const useGlobalSearchWithCache = (
@@ -133,6 +140,9 @@ export const useGlobalSearchWithCache = (
   const [cacheAge, setCacheAge] = useState<number | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const abortRef = useRef(0);
+  // Sube cuando llegan o se paran los datos en vivo: repite la búsqueda con la fuente nueva.
+  const [liveVersion, setLiveVersion] = useState(0);
+  useEffect(() => subscribeLiveItems(() => setLiveVersion((v) => v + 1)), []);
 
   const tryLoadFromCache = (): ItemDoc[] | null => {
     try {
@@ -154,7 +164,8 @@ export const useGlobalSearchWithCache = (
   // Búsqueda on-demand con debounce + fallback a caché offline
   useEffect(() => {
     const trimmed = queryText.trim().toUpperCase();
-    if (!trimmed) {
+    const searchTerms = searchTermsOf(trimmed);
+    if (searchTerms.length === 0) {
       setResults([]);
       setLoading(false);
       return;
@@ -165,38 +176,45 @@ export const useGlobalSearchWithCache = (
 
     debounceRef.current = setTimeout(async () => {
       setLoading(true);
-      const searchTerms = trimmed.split(/\s+/).filter((t) => t.length > 0);
-
       try {
+        // Con datos en vivo (listener de toda la nave) se busca en memoria: instantáneo,
+        // sin lecturas y por cualquier trozo del código. Si no hay, se consulta al servidor.
+        const live = getLiveItems();
+        let items: ItemDoc[];
+        const lead = trimmed.split(/\s+/).reduce((a, b) => (b.length > a.length ? b : a), '');
+        if (live) {
+          items = live;
+        } else {
         const articleQuery = query(
           collection(db, COLLECTIONS.ITEMS),
           where('active', '==', true),
-          where('articleCode', '>=', trimmed),
-          where('articleCode', '<=', trimmed + '\uf8ff'),
+          where('articleCode', '>=', lead),
+          where('articleCode', '<=', lead + '\uf8ff'),
           limit(MAX_RESULTS),
         );
 
-        const orderQuery = query(
+        const orderQueries = orderFabPrefixes(lead).map((prefix) => query(
           collection(db, COLLECTIONS.ITEMS),
           where('active', '==', true),
-          where('orderFab', '>=', trimmed),
-          where('orderFab', '<=', trimmed + '\uf8ff'),
+          where('orderFab', '>=', prefix),
+          where('orderFab', '<=', prefix + '\uf8ff'),
           limit(MAX_RESULTS),
-        );
+        ));
 
-        const [articleSnap, orderSnap] = await Promise.all([
+        const [articleSnap, ...orderSnaps] = await Promise.all([
           getDocs(articleQuery),
-          getDocs(orderQuery),
+          ...orderQueries.map((q) => getDocs(q)),
         ]);
 
         if (searchGeneration !== abortRef.current) return;
 
         const docMap = new Map<string, ItemDoc>();
-        for (const doc of [...articleSnap.docs, ...orderSnap.docs]) {
+        for (const doc of [...articleSnap.docs, ...orderSnaps.flatMap((snap) => snap.docs)]) {
           if (!docMap.has(doc.id)) docMap.set(doc.id, doc.data() as ItemDoc);
         }
 
-        const items = Array.from(docMap.values());
+          items = Array.from(docMap.values());
+        }
         let results = groupAndFilter(items, searchTerms, currentShelfCode);
 
         // Si no hay resultados activos, buscar en history (fallback)
@@ -204,8 +222,8 @@ export const useGlobalSearchWithCache = (
           try {
             const historyArticleQuery = query(
               collection(db, COLLECTIONS.HISTORY),
-              where('articleCode', '>=', trimmed),
-              where('articleCode', '<=', trimmed + ''),
+              where('articleCode', '>=', lead),
+              where('articleCode', '<=', lead + '\uf8ff'),
               orderBy('timestamp', 'desc'),
               limit(20),
             );
@@ -222,10 +240,7 @@ export const useGlobalSearchWithCache = (
 
               historySnap.docs.forEach((historyDoc) => {
                 const data = historyDoc.data() as HistoryEntryDoc;
-                const matchesQuery = searchTerms.some((term) =>
-                  data.articleCode.includes(term) || data.orderFab.includes(term)
-                );
-                if (!matchesQuery) return;
+                if (scoreItem(data, searchTerms) === 0) return;
 
                 const key = `${data.articleCode}|${data.orderFab}`;
                 let entry = ghostMap.get(key);
@@ -302,6 +317,7 @@ export const useGlobalSearchWithCache = (
 
         // La caché offline la mantiene solo bidirectionalSync: aquí no se pisa con resultados parciales.
       } catch (err) {
+        if (searchGeneration !== abortRef.current) return;
         console.warn('[useGlobalSearchWithCache] Online search failed, trying cache', err);
         // Fallback a caché offline
         const cached = tryLoadFromCache();
@@ -314,10 +330,10 @@ export const useGlobalSearchWithCache = (
       } finally {
         if (searchGeneration === abortRef.current) setLoading(false);
       }
-    }, SEARCH_DEBOUNCE_MS);
+    }, getLiveItems() ? LIVE_SEARCH_DEBOUNCE_MS : SEARCH_DEBOUNCE_MS);
 
     return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
-  }, [queryText, currentShelfCode]);
+  }, [queryText, currentShelfCode, liveVersion]);
 
   // Escuchar actualizaciones de caché desde sincronización bidireccional
   useEffect(() => {
@@ -325,7 +341,7 @@ export const useGlobalSearchWithCache = (
       if (event.type === 'items' && isCached) {
         const cached = tryLoadFromCache();
         if (cached) {
-          const searchTerms = queryText.trim().toUpperCase().split(/\s+/).filter((t) => t.length > 0);
+          const searchTerms = searchTermsOf(queryText);
           if (searchTerms.length > 0) {
             setResults(groupAndFilter(cached, searchTerms, currentShelfCode));
           }

@@ -5,6 +5,7 @@
  * Detecta cambios remotos mientras la app está offline y actualiza el caché local.
  */
 
+import { publishLiveItems } from './liveItems';
 import { collection, onSnapshot, query, where, type QueryConstraint, type QuerySnapshot } from 'firebase/firestore';
 import { db } from '../firebase';
 import { COLLECTIONS, type ItemDoc } from '../firestoreSchema';
@@ -73,6 +74,7 @@ export const startBidirectionalSync = (): (() => void) => {
         itemsQuery,
         (snapshot) => {
           pending = snapshot;
+          publishLiveItems(() => snapshot.docs.map((doc) => doc.data() as ItemDoc));
           if (!hasWritten) {
             hasWritten = true;
             writeCache();
@@ -82,6 +84,7 @@ export const startBidirectionalSync = (): (() => void) => {
         },
         (error) => {
           console.error('[bidirectionalSync] Items snapshot error', error);
+          publishLiveItems(null);
         }
       );
 
@@ -89,6 +92,7 @@ export const startBidirectionalSync = (): (() => void) => {
       // reescribir la caché después de que el cierre de sesión la limpie.
       const unsubscribe = () => {
         unsubscribeSnapshot();
+        publishLiveItems(null);
         if (timer) clearTimeout(timer);
         timer = null;
         pending = null;

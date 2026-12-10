@@ -15,6 +15,7 @@ import { SHELF_DEFINITIONS, CART_DEFINITIONS, COLLECTIONS, type HistoryEntryDoc 
 import { parseLocationId } from '../../lib/schema/shelves';
 import { formatDecimal } from '../../lib/numberFormat';
 import { ofLabel } from '../../lib/ofLabel';
+import { scoreItem, searchTermsOf } from '../../lib/search/itemSearch';
 
 interface KioskSearchBarProps {
   locations: ShelfLocationState[];
@@ -123,14 +124,12 @@ const KioskSearchBar: React.FC<KioskSearchBarProps> = ({
       }
 
       // Modo local
-      const q = searchText.trim().toUpperCase();
+      const terms = searchTermsOf(searchText);
       const matchingPositions: string[] = [];
       for (const loc of locations) {
         if (loc.isEmpty || !loc.items || loc.items.length === 0) continue;
         const hasMatch = loc.items.some(
-          (item) =>
-            (item.articleCode || '').toUpperCase().includes(q) ||
-            (item.orderFab || '').toUpperCase().includes(q),
+          (item) => scoreItem({ articleCode: item.articleCode || '', orderFab: item.orderFab || '' }, terms) > 0,
         );
         if (hasMatch) matchingPositions.push(loc.position);
       }
