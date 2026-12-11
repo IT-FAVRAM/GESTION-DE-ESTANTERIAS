@@ -325,7 +325,7 @@ const OperativeShelfArea: React.FC<OperativeShelfAreaProps> = ({ engine, config,
     confirmModal.open || scanMethodPickerOpen || !!selectedCell || sectionPicker.open ||
     showRecogidaModal || showTraerModal || showCarretilleroPicker || showRetirarArticleList || showRetirarCellModal ||
     showMoverArticleList || !!reprocesosCell || showReprocesosUbicacionModal || showOFQuestion ||
-    showAddShelfModal || showCameraQR || showCameraOCR || showBarcodeForm || !!traerResult;
+    showAddShelfModal || showCameraQR || showCameraOCR || showBarcodeForm || showMaterialForm || !!traerResult;
 
   // Carretillero: la pistola también lee el QR de los huecos. Sigue escuchando con un hueco abierto para
   // retirar, y con "Ubicar" pulsado mientras espera el hueco (artículo ya leído y el campo de escaneo cerrado).
