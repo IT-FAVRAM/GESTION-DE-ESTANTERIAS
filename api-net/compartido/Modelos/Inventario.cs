@@ -8,7 +8,6 @@ public record Existencia
     public string Articulo { get; init; } = "";
     public string Orden { get; init; } = "";
     public int? Cantidad { get; init; }
-    public decimal? CosteUnitario { get; init; }
     public string? Operario { get; init; }
     public bool OperarioAproximado { get; init; }
     public DateTime UbicadoEn { get; init; }
@@ -36,18 +35,4 @@ public record Movimiento
     public string? Operario { get; init; }
     public bool OperarioAproximado { get; init; }
     public string Cuenta { get; init; } = "";
-}
-
-/// <summary>Un artículo que sigue en el hueco aunque alguien fichó la OF después de ubicarlo: puede que se lo llevaran.</summary>
-public record PosibleRetirada
-{
-    public int ExistenciaId { get; init; }
-    public string Articulo { get; init; } = "";
-    public string Orden { get; init; } = "";
-    public string Hueco { get; init; } = "";
-    public DateTime UbicadoEn { get; init; }
-    public string Operario { get; init; } = "";
-    public string Operacion { get; init; } = "";
-    public string Centro { get; init; } = "";
-    public DateTime FichadoEn { get; init; }
 }

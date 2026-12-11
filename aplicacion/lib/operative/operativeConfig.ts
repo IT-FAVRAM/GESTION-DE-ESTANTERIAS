@@ -80,6 +80,11 @@ export function canUseScanTray(role: UserRole | null | undefined, _email?: strin
   return role !== 'OPERARIO' && role !== 'SOLO_VISUAL';
 }
 
+/** QR de los huecos con la pistola: de momento solo el carretillero (decisión del 01/12/2026). */
+export function canUseQrHueco(role: UserRole | null | undefined): boolean {
+  return role === 'CARRETILLERO';
+}
+
 export interface BuildOperativeConfigOptions {
   /** Estantería bloqueada (kiosko/jefe) o sección de calidad. */
   lockedShelfCode?: string | null;

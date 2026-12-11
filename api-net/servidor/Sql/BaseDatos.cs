@@ -7,7 +7,7 @@ namespace Wms.Servidor.Sql;
 /// Único punto de entrada a la base SQLite del WMS (un fichero en el mismo equipo que la API).
 /// El fichero debe estar en un disco local: SQLite no es fiable en carpetas de red.
 /// </summary>
-public class BaseDatos
+public partial class BaseDatos
 {
     private readonly string _cadena;
 
@@ -37,34 +37,5 @@ public class BaseDatos
     {
         await using var conexion = new SqliteConnection(_cadena);
         return await conexion.QuerySingleOrDefaultAsync<T>(sql, parametros);
-    }
-
-    /// <summary>Modo WAL: lectores y un escritor a la vez sin bloquearse. Se guarda en el fichero.</summary>
-    public async Task ActivarWal()
-    {
-        await using var conexion = new SqliteConnection(_cadena);
-        await conexion.ExecuteAsync("PRAGMA journal_mode = WAL;");
-    }
-
-    /// <summary>Varias sentencias en una sola transacción: o se hacen todas o ninguna.</summary>
-    public async Task EjecutarJuntas(params (string Sql, object? Parametros)[] pasos)
-    {
-        await using var conexion = new SqliteConnection(_cadena);
-        await conexion.OpenAsync();
-        await using var transaccion = await conexion.BeginTransactionAsync();
-        foreach (var (sql, parametros) in pasos)
-            await conexion.ExecuteAsync(sql, parametros, transaccion);
-        await transaccion.CommitAsync();
-    }
-
-    /// <summary>Ejecuta todo en una transacción: o se hace entero o nada. Devuelve las filas afectadas.</summary>
-    public async Task<int> Ejecutar(string sql, object? parametros = null)
-    {
-        await using var conexion = new SqliteConnection(_cadena);
-        await conexion.OpenAsync();
-        await using var transaccion = await conexion.BeginTransactionAsync();
-        var filas = await conexion.ExecuteAsync(sql, parametros, transaccion);
-        await transaccion.CommitAsync();
-        return filas;
     }
 }

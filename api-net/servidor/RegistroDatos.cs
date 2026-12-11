@@ -31,6 +31,7 @@ public static class RegistroDatos
         servicios.AddSingleton(new CatalogoFabrica(CatalogoFabrica.Ruta(entorno)));
         servicios.AddSingleton<BaseDatos>();
         servicios.AddHostedService<InicioBaseDatos>();
+        servicios.AddHostedService<CopiaNocturna>();
 
         // Los operarios salen de los fichajes de Solmicro; sin cadena de conexión al ERP no se rellenan.
         if (string.IsNullOrEmpty(configuracion.GetConnectionString("Erp")))

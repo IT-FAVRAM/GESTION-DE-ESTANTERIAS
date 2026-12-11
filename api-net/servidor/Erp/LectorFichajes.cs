@@ -3,31 +3,6 @@ using Microsoft.Data.SqlClient;
 
 namespace Wms.Servidor.Erp;
 
-/// <summary>Un fichaje de una OF en Solmicro (tbOFControl). Fin vacío = abierto.</summary>
-public record Fichaje
-{
-    public int Id { get; init; }
-    public string Orden { get; init; } = "";
-    public int Secuencia { get; init; }
-    public string Centro { get; init; } = "";
-    public string Operacion { get; init; } = "";
-    public string Operario { get; init; } = "";
-    public DateTime Inicio { get; init; }
-    public DateTime? Fin { get; init; }
-}
-
-public interface ILectorFichajes
-{
-    Task<IReadOnlyList<Fichaje>> De(IReadOnlyCollection<string> ordenes, CancellationToken cancelacion);
-}
-
-/// <summary>Sin cadena de conexión al ERP (desarrollo y pruebas): no hay fichajes.</summary>
-public class LectorNulo : ILectorFichajes
-{
-    public Task<IReadOnlyList<Fichaje>> De(IReadOnlyCollection<string> ordenes, CancellationToken cancelacion) =>
-        Task.FromResult<IReadOnlyList<Fichaje>>([]);
-}
-
 /// <summary>
 /// Lee de Solmicro en solo lectura y sin bloquear al ERP. La cadena viene de ConnectionStrings:Erp
 /// (variable de entorno ConnectionStrings__Erp), nunca del código ni de un fichero versionado.

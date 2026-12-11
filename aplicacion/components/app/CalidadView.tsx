@@ -53,7 +53,7 @@ const CalidadView: React.FC = () => {
       .flatMap((l) => (l.items || []).filter((item) => item.quantity != null && item.quantity > 0)),
     [locations],
   );
-  const { totalImporte, totalPiezas } = calcReprocesosTotal(reprocesosItems);
+  const { totalPiezas } = calcReprocesosTotal(reprocesosItems);
   const oldestItem = useMemo(() => {
     const now = Date.now();
     let oldest: { articleCode: string; orderFab: string; locatedByName: string; days: number } | null = null;
@@ -82,9 +82,7 @@ const CalidadView: React.FC = () => {
       />
 
       <CalidadReprocesosSection
-        canViewReprocessCosts={canViewReprocessCosts}
         canEditReprocesses={canEditReprocesses}
-        totalImporte={totalImporte}
         totalPiezas={totalPiezas}
         oldestItem={oldestItem}
       />

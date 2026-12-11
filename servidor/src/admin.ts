@@ -3,8 +3,6 @@ import { callable } from './regions';
 import { admin } from './firebaseAdmin';
 import { requireAllowedRoles } from './authz';
 import { getUsersByRole, sendPushToUsers } from './push';
-import { migrateSoldaduraStructure } from '../scripts/migrate-SOL-structure';
-import { auditDatabase } from '../scripts/audit-BD-complete';
 import { findDeviceById, findDeviceByKioskKey, hashKioskKey, newKioskKey } from './deviceKeys';
 import { bindUid, isUidBound, resetBinding } from './deviceBinding';
 
@@ -127,40 +125,6 @@ export const adminOperate = callable.https.onCall(async (data: any, context: any
       section: role === 'JEFE_SECCION' ? (section || null) : null,
     });
     return { ok: true };
-  }
-
-  if (op === 'migrateSoldadura') {
-    try {
-      console.log('[adminOperate] Iniciando migración de SOLDADURA...');
-      await migrateSoldaduraStructure();
-      console.log('[adminOperate] Migración completada exitosamente');
-      return { ok: true, migrationCompleted: true };
-    } catch (err) {
-      console.error('[adminOperate] Error en migración:', err);
-      throw new functions.https.HttpsError('internal',
-        `Error en migración de SOLDADURA: ${err instanceof Error ? err.message : String(err)}`);
-    }
-  }
-
-  if (op === 'auditDatabase') {
-    try {
-      console.log('[adminOperate] Iniciando auditoría de BD...');
-      const issues = await auditDatabase();
-      const critical = issues.filter(i => i.severity === 'CRITICAL').length;
-      const warnings = issues.filter(i => i.severity === 'WARNING').length;
-      const infos = issues.filter(i => i.severity === 'INFO').length;
-      console.log(`[adminOperate] Auditoría completada: ${critical} críticos, ${warnings} advertencias, ${infos} informativos`);
-      return {
-        ok: true,
-        auditCompleted: true,
-        summary: { critical, warnings, infos, total: issues.length },
-        issues: issues
-      };
-    } catch (err) {
-      console.error('[adminOperate] Error en auditoría:', err);
-      throw new functions.https.HttpsError('internal',
-        `Error en auditoría de BD: ${err instanceof Error ? err.message : String(err)}`);
-    }
   }
 
   if (op === 'updateUrgentLocations') {

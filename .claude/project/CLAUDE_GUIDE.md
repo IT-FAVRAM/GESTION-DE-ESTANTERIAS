@@ -81,8 +81,6 @@ metadata:
 | ¿Cuál es urgent_alerts collection? | `lib/schema/collections.ts` → URGENT_ALERTS |
 | ¿Cómo funciona sticky banner (Teams)? | `components/UrgentBanner.tsx` (no existe en el repositorio) |
 | ¿Cómo se resuelven alertas? | `hooks/useUrgentAlerts.ts` → resolveAlert |
-| ¿Cómo funciona chat multicanal? | `hooks/useChat.ts` + `hooks/useChatSystem.ts` (no existe en el repositorio) |
-| ¿Qué es conversations/ vs chat/? | `Chat Multicanal + Alertas Urgencia.md` |
 
 ---
 
@@ -126,8 +124,6 @@ metadata:
 | `useKiosk` | Kiosk login | `hooks/useKiosk.ts` |
 | `usePickupQueue` | Compras/entregas | `hooks/usePickupQueue.ts` |
 | `useUrgentAlerts` | Alertas urgentes | `hooks/useUrgentAlerts.ts` |
-| `usePinnedUrgencies` | Avisos fijados (sticky) | `hooks/usePinnedUrgencies.ts` (no existe en el repositorio) |
-| `useChat` | Mensajes real-time | `hooks/useChat.ts` |
 | `useHistory` | Auditoría de ops | `hooks/useHistory.ts` (no existe en el repositorio) |
 | `useConnectionMonitor` | WiFi status | `hooks/useConnectionMonitor.ts` |
 | `useInventoryOperations` | Excel export/import | `hooks/useInventoryOperations.ts` (no existe en el repositorio) |
@@ -144,7 +140,6 @@ metadata:
 | itemAggregates desincronizado | Batch operation rota | `hooks/useOperativeShelf.ts` | Verificar Firestore listeners |
 | FCM no llega | fcmToken vacío o rules bloqueadas | `hooks/useAuth.ts` + `firestore.rules` | `adb logcat Firebase` |
 | Datos pierden al recargar | Optimistic update sin validación | `hooks/useOperativeShelf.ts` + `RULES.md` | Offline test |
-| Chat no aparece | Listeners no inician | `hooks/useChat.ts` | Revisar `useChatSystem` |
 | CARRETILLERO no ve todas las estanterías | assignedShelf demasiado restrictivo | `domain/shelves/shelfAccess.ts` (no existe en el repositorio) | Revisar: `canBrowseAllShelves` |
 | PRE/MEC zonas confundidas | URG compartida mal usada | `lib/schema/shelves.ts` | Revisar SHELF_DEFINITIONS |
 

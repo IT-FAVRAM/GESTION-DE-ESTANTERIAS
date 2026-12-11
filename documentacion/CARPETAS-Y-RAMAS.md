@@ -2,6 +2,8 @@
 
 Actualizado el 27/11/2026. Hay **una sola versión**: la de producción.
 
+01/12/2026: limpieza (rama limpieza/simplificar-2026-12): fuera el chat, scripts de un solo uso, herramientas antiguas y planes superados; todo sigue en el historial de git.
+
 ## Carpeta y rama
 
 | Carpeta | Rama | Qué es |
@@ -32,7 +34,6 @@ Los `.bundle` son ficheros de git (no se suben al repositorio). Para recuperar u
 | `aplicacion\.env.local` | Configuración local de la app. |
 | `archivo-ramas\` | Copias de las ramas borradas. |
 | `kiosko-data\`, `kiosko-local\` | Perfiles del navegador del kiosko (producción y local). |
-| `herramientas\servidor\migraciones\backup_*.json` | Copias de datos de producción de una migración. |
 | `documentacion\videos\` | Vídeos corporativos (224 MB). |
 | `node_modules\` | Librerías descargadas; se regeneran con `npm install`. |
 

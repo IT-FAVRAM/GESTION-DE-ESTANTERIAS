@@ -307,7 +307,7 @@ FCM no llega
   │  └─ Si no aparece → trigger no se ejecutó
   │
   ├─ ¿FCM service account inválido?
-  │  └─ Revisar: serviceAccount.json (raíz del repo)
+  │  └─ Revisar: GOOGLE_APPLICATION_CREDENTIALS (C:\--CREDENCIALES APPS--\WMS\serviceAccount.json)
   │  └─ Debe tener: "type": "service_account", valid keys
   │  └─ Si error → regenerar service account en Firebase Console
   │

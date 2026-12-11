@@ -6,7 +6,6 @@ public record PeticionUbicar
     public string Articulo { get; init; } = "";
     public string Orden { get; init; } = "";
     public int? Cantidad { get; init; }
-    public decimal? CosteUnitario { get; init; }
 }
 
 public record PeticionRetirar

@@ -21,7 +21,6 @@ import { getShelfDisplayName } from '../../lib/shelfDisplayNames';
 
 interface JefeSeccionViewProps {
   onBack?: () => void;
-  chatButton?: React.ReactNode;
 }
 
 /** Componente interno que se renderiza solo cuando hay shelfCode válido */
@@ -30,8 +29,7 @@ const JefeSeccionOperativo: React.FC<{
   onShelfChange: (code: string, force?: boolean) => void;
   sectionShelfCodes: string[];
   onBack?: () => void;
-  chatButton?: React.ReactNode;
-}> = ({ shelfCode, onShelfChange, sectionShelfCodes, onBack, chatButton }) => {
+}> = ({ shelfCode, onShelfChange, sectionShelfCodes, onBack }) => {
   const { displayName, operarioId, firebaseUser, section, logout } = useAuth();
   const effectiveOperarioId = operarioId ?? firebaseUser?.uid ?? '';
   const isTouch = useFormFactor() !== 'desktop';
@@ -62,7 +60,6 @@ const JefeSeccionOperativo: React.FC<{
       <AppHeader
         title={shelfDef?.name ?? shelfCode ?? 'Mi Sección'}
         center={isTouch ? undefined : <OperativeActionButtons engine={engine} config={config} />}
-        chatButton={chatButton}
         onBack={onBack}
         onLogout={logout}
       />
@@ -106,7 +103,7 @@ const JefeSeccionOperativo: React.FC<{
   );
 };
 
-const JefeSeccionView: React.FC<JefeSeccionViewProps> = ({ onBack, chatButton }) => {
+const JefeSeccionView: React.FC<JefeSeccionViewProps> = ({ onBack }) => {
   const { section, assignedShelf, logout } = useAuth();
 
   // Determina las estanterías accesibles para la sección del usuario,
@@ -185,7 +182,6 @@ const JefeSeccionView: React.FC<JefeSeccionViewProps> = ({ onBack, chatButton })
       }}
       sectionShelfCodes={sectionShelfCodes}
       onBack={onBack}
-      chatButton={chatButton}
     />
   );
 };

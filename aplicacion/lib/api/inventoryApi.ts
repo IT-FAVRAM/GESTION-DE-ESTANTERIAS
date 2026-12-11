@@ -9,7 +9,7 @@ type SessionPayload = {
     operarioName?: string | null;
 };
 
-type InventoryOp = 'ubicar' | 'ubicarMulti' | 'retirar' | 'retirarDeUbicacion' | 'mover' | 'emptyShelf';
+type InventoryOp = 'ubicar' | 'ubicarMulti' | 'retirar' | 'retirarDeUbicacion' | 'mover' | 'reubicar' | 'emptyShelf' | 'editarCantidad';
 
 interface InventoryOperateParams {
     op: InventoryOp;
@@ -56,7 +56,10 @@ export const inventoryApi = {
     ubicarMulti: (payload: Record<string, unknown>, session?: SessionPayload, opId?: string) => callInventoryOperate({ op: 'ubicarMulti', payload, session, opId }),
     retirar: (payload: Record<string, unknown>, session?: SessionPayload, opId?: string) => callInventoryOperate({ op: 'retirar', payload, session, opId }),
     retirarDeUbicacion: (payload: Record<string, unknown>, session?: SessionPayload, opId?: string) => callInventoryOperate({ op: 'retirarDeUbicacion', payload, session, opId }),
+    editarCantidad: (payload: Record<string, unknown>, session?: SessionPayload, opId?: string) => callInventoryOperate({ op: 'editarCantidad', payload, session, opId }),
     mover: (payload: Record<string, unknown>, session?: SessionPayload, opId?: string) => callInventoryOperate({ op: 'mover', payload, session, opId }),
+    /** Mover entre estanterías distintas (dentro de la misma, usa mover). */
+    reubicar: (payload: Record<string, unknown>, session?: SessionPayload, opId?: string) => callInventoryOperate({ op: 'reubicar', payload, session, opId }),
     emptyShelf: (payload: Record<string, unknown>, session?: SessionPayload, opId?: string) => callInventoryOperate({ op: 'emptyShelf', payload, session, opId }),
     // ── Legacy (inventoryOperate) — deprecated, eliminar en v4 ─────────────
     /** @deprecated Usa shelfOperate. Solo para AppLegacy. */

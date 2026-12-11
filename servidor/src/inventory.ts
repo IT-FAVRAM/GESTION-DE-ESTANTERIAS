@@ -8,6 +8,7 @@ import {
   resolveOperationalActor,
 } from './authz';
 import { canonicalOrderFab, isBareOfPrefix, isOverlongOf } from './ofNormalize';
+import { existeHueco } from './huecosValidos';
 import { unaSolaVez } from './operacionUnica';
 
 const normalize = (value?: string | null) => (value || '').trim().toUpperCase();
@@ -34,6 +35,13 @@ const physicalShelfFor = (shelfCode: string, position: string): string => {
   if (n >= 14 && n <= 46) return 'MEC';
   if (n >= 1 && n <= 9) return 'PRE';
   return sc === 'PME' ? 'PRE' : sc;
+};
+
+/** Rechaza un hueco que no existe en la estantería, antes de escribir nada. */
+const assertHuecoExiste = (shelfCode: string, position: string): void => {
+  if (!existeHueco(shelfCode, position)) {
+    throw new functions.https.HttpsError('invalid-argument', `El hueco ${shelfCode} ${position} no existe.`);
+  }
 };
 
 const isSameIdentity = (
@@ -413,6 +421,7 @@ const ejecutarShelfOperate = async (data: any, actor: Awaited<ReturnType<typeof 
     if (!position || !articleCode || (!orderFab && !subcontratacion)) {
       throw new functions.https.HttpsError('invalid-argument', 'Datos incompletos para ubicar.');
     }
+    assertHuecoExiste(shelfCode, position);
     const physShelf = physicalShelfFor(shelfCode, position);
     const locationId = `${physShelf}-${position}`;
     const aggregateKey = `${normalize(articleCode)}__${normalize(orderFab)}`;
@@ -488,6 +497,7 @@ const ejecutarShelfOperate = async (data: any, actor: Awaited<ReturnType<typeof 
     if (positions.length > 100) {
       throw new functions.https.HttpsError('invalid-argument', 'No se pueden ubicar mas de 100 posiciones en una operacion.');
     }
+    positions.forEach((p: string) => assertHuecoExiste(shelfCode, p));
     // ✅ FIX #2: Validar importe y cantidad (mismo que updateReproceso)
     if (importe !== undefined) {
       if (!isFinite(importe) || importe < 0) {
@@ -687,10 +697,12 @@ const ejecutarShelfOperate = async (data: any, actor: Awaited<ReturnType<typeof 
     if (!articleCode || !position) {
       throw new functions.https.HttpsError('invalid-argument', 'Datos incompletos para retirar de ubicacion.');
     }
-    const locRef = db.collection('shelves').doc(shelfCode).collection('locations').doc(position);
+    // Hueco físico (PRE 014-046 vive en MEC), como en `ubicar`.
+    const physShelf = physicalShelfFor(shelfCode, position);
+    const locRef = db.collection('shelves').doc(physShelf).collection('locations').doc(position);
     const aggregateKey = `${normalize(articleCode)}__${normalize(orderFab)}`;
     const aggregateRef = db.collection('itemAggregates').doc(aggregateKey);
-    const twinLocRef = twinLocRefFor(db, shelfCode, position);
+    const twinLocRef = twinLocRefFor(db, physShelf, position);
 
     await db.runTransaction(async (tx) => {
       // All reads must come before writes in a Firestore transaction
@@ -736,9 +748,58 @@ const ejecutarShelfOperate = async (data: any, actor: Awaited<ReturnType<typeof 
         tx.set(aggregateRef, { activePresenceIds: newActiveIds, totalActivePresences: newActiveIds.length, totalPlacements: aggregate.totalPlacements, updatedAt: now }, { merge: true });
       }
 
-      writeHistory(tx, { action: 'RETIRAR_DE_UBICACION', articleCode, orderFab, fromLocation: `${shelfCode}-${position}`, toLocation: null, shelfCode, operarioId, operarioName });
+      writeHistory(tx, { action: 'RETIRAR_DE_UBICACION', articleCode, orderFab, fromLocation: `${physShelf}-${position}`, toLocation: null, shelfCode, operarioId, operarioName });
     });
     console.log(`[shelfOperate] retirarDeUbicacion SUCCESS: ${articleCode} ${orderFab} from ${shelfCode}-${position}`);
+
+    return { ok: true, positions: [position] };
+  }
+
+  // Cambiar la cantidad de piezas de un artículo ya ubicado (estanterías de materiales MT1/MT2).
+  if (op === 'editarCantidad') {
+    const position = String(payload?.position || '').trim();
+    const cantidad = Number(payload?.cantidad);
+    if (!articleCode || !position) {
+      throw new functions.https.HttpsError('invalid-argument', 'Datos incompletos para cambiar la cantidad.');
+    }
+    if (!Number.isInteger(cantidad) || cantidad < 1 || cantidad > 999999) {
+      throw new functions.https.HttpsError('invalid-argument', 'La cantidad debe ser un número entero entre 1 y 999999.');
+    }
+    assertHuecoExiste(shelfCode, position);
+    const physShelf = physicalShelfFor(shelfCode, position);
+    const locRef = db.collection('shelves').doc(physShelf).collection('locations').doc(position);
+    const twinLocRef = twinLocRefFor(db, physShelf, position);
+    const payloadPresenceId = String(payload?.presenceId || '').trim();
+
+    await db.runTransaction(async (tx) => {
+      const [locSnap, twinSnap] = await Promise.all([
+        tx.get(locRef),
+        twinLocRef ? tx.get(twinLocRef) : Promise.resolve(undefined),
+      ]);
+      if (!locSnap.exists) throw new functions.https.HttpsError('not-found', 'Ubicacion no encontrada.');
+
+      const items = ((locSnap.data() as any).items || []) as any[];
+      const itemIndex = items.findIndex((i: any) => {
+        if (payloadPresenceId && i.presenceId) return i.presenceId === payloadPresenceId;
+        return normalize(i.articleCode) === normalize(articleCode) && normalize(i.orderFab) === normalize(orderFab);
+      });
+      if (itemIndex === -1) throw new functions.https.HttpsError('not-found', 'Articulo no encontrado en esta ubicacion.');
+
+      const presenceId = items[itemIndex].presenceId as string | undefined;
+      const presenceRef = presenceId ? db.collection('items').doc(presenceId) : null;
+      const presenceSnap = presenceRef ? await tx.get(presenceRef) : undefined;
+
+      const newItems = items.map((i: any, idx: number) => (idx === itemIndex ? { ...i, quantity: cantidad } : i));
+      tx.set(locRef, { position, items: newItems, isEmpty: false }, { merge: true });
+      if (twinLocRef && twinSnap?.exists) {
+        const twinItems = (((twinSnap as any).data()?.items || []) as any[])
+          .map((i: any) => (presenceId && i.presenceId === presenceId ? { ...i, quantity: cantidad } : i));
+        tx.set(twinLocRef, { position, items: twinItems, isEmpty: twinItems.length === 0 }, { merge: true });
+      }
+      if (presenceRef && presenceSnap?.exists) tx.update(presenceRef, { quantity: cantidad });
+
+      writeHistory(tx, { action: 'EDITAR_CANTIDAD', articleCode, orderFab, fromLocation: `${physShelf}-${position}`, toLocation: `${physShelf}-${position}`, quantity: cantidad, shelfCode, operarioId, operarioName });
+    });
 
     return { ok: true, positions: [position] };
   }
@@ -772,6 +833,7 @@ const ejecutarShelfOperate = async (data: any, actor: Awaited<ReturnType<typeof 
         throw new functions.https.HttpsError('invalid-argument', 'MOVER solo cambia de hueco dentro de la misma estantería.');
       }
       assertActorMayOperateShelf(actor, dest.shelfCode);
+      assertHuecoExiste(dest.shelfCode, dest.position);
     }
     const physShelfOf = (data: any) => normalize(String(data?.locationIds?.[0] || '').split('-')[0]);
     const aggregateKey = `${normalize(articleCode)}__${normalize(orderFab)}`;
@@ -948,6 +1010,7 @@ const ejecutarShelfOperate = async (data: any, actor: Awaited<ReturnType<typeof 
     }
     assertActorMayOperateShelf(actor, fromShelfCode);
     assertActorMayOperateShelf(actor, toShelfCode);
+    newPositions.forEach((p: string) => assertHuecoExiste(toShelfCode, p));
 
     const aggregateKey = `${normalize(articleCode)}__${normalize(orderFab)}`;
     const aggregateRef = db.collection('itemAggregates').doc(aggregateKey);
@@ -971,12 +1034,17 @@ const ejecutarShelfOperate = async (data: any, actor: Awaited<ReturnType<typeof 
         const locRef = db.collection('shelves').doc(srcShelf).collection('locations').doc(position);
         return { presence, locationId, position, locRef, srcShelf };
       });
-      const newLocData = newPositions.map((position: string, index: number) => ({
-        position,
-        locationId: `${toShelfCode}-${position}`,
-        locRef: db.collection('shelves').doc(toShelfCode).collection('locations').doc(position),
-        presence: activePresences[index],
-      }));
+      // Destino en su colección física (PRE 014-046 vive en MEC), como en `ubicar`:
+      // si no, se crean docs huérfanos que la pantalla no pinta.
+      const newLocData = newPositions.map((position: string, index: number) => {
+        const destShelf = physicalShelfFor(toShelfCode, position);
+        return {
+          position,
+          locationId: `${destShelf}-${position}`,
+          locRef: db.collection('shelves').doc(destShelf).collection('locations').doc(position),
+          presence: activePresences[index],
+        };
+      });
 
       const refByPath = new Map<string, any>();
       refByPath.set(aggregateRef.path, aggregateRef);
@@ -1000,13 +1068,13 @@ const ejecutarShelfOperate = async (data: any, actor: Awaited<ReturnType<typeof 
       const oldLocationIds: string[] = [];
       const newLocationIds: string[] = [];
 
-      // Capture preserved fields (unitCost/quantity) from the source location items
-      const preservedFieldsR = new Map<string, { unitCost?: number; quantity?: number }>();
+      // La pieza se copia entera desde el origen (subcontratación, coste, cantidad...), como en `mover`.
+      const preservedFieldsR = new Map<string, Record<string, unknown>>();
       for (const { presence, locRef } of oldLocData) {
         const locSnap = snapByPath.get(locRef.path);
         if (locSnap?.exists) {
           const srcItem = (locSnap.data()?.items || []).find((i: any) => samePresence(i, presence.data.presenceId, articleCode, orderFab));
-          if (srcItem) preservedFieldsR.set(presence.ref.id, { unitCost: srcItem.unitCost, quantity: srcItem.quantity });
+          if (srcItem) preservedFieldsR.set(presence.ref.id, { ...srcItem });
         }
       }
 
@@ -1043,10 +1111,11 @@ const ejecutarShelfOperate = async (data: any, actor: Awaited<ReturnType<typeof 
           currentItems = pendingItemsByPath.get(locRef.path)!;
         }
 
-        const pfR = preservedFieldsR.get(presence.ref.id) ?? {};
-        const movedItem: Record<string, unknown> = { presenceId: presence.data.presenceId, articleCode, orderFab, locatedBy: operarioId, locatedByName: operarioName, locatedAt: now };
-        if (pfR.unitCost !== undefined) movedItem.unitCost = pfR.unitCost;
-        if (pfR.quantity !== undefined) movedItem.quantity = pfR.quantity;
+        const movedItem: Record<string, unknown> = {
+          ...(preservedFieldsR.get(presence.ref.id) ?? {}),
+          presenceId: presence.data.presenceId, articleCode, orderFab,
+          locatedBy: operarioId, locatedByName: operarioName, locatedAt: now,
+        };
         
         const newItems = [...currentItems, movedItem];
         pendingItemsByPath.set(locRef.path, newItems);
@@ -1419,7 +1488,10 @@ export const updateReproceso = callable.https.onCall(async (data: any, context: 
   const articleCode = String(data?.payload?.articleCode || '').trim();
   const orderFab = String(data?.payload?.orderFab || '').trim();
   const quantity = Number(data?.payload?.quantity) || 0;
+  // La app ya no envía importes (02/12/2026): sin unitCost se conserva el que hubiera guardado.
   const unitCost = Number(data?.payload?.unitCost) || 0;
+  const cambios: { quantity: number; unitCost?: number } =
+    data?.payload?.unitCost === undefined ? { quantity } : { quantity, unitCost };
 
   if (!isFinite(quantity) || quantity < 0) {
     throw new functions.https.HttpsError('invalid-argument', 'quantity debe ser un número ≥ 0.');
@@ -1455,7 +1527,7 @@ export const updateReproceso = callable.https.onCall(async (data: any, context: 
         found = true;
         foundPresenceId = item.presenceId;
         foundAggregateKey = item.aggregateKey || '';
-        return { ...item, quantity, unitCost };
+        return { ...item, ...cambios };
       }
       return item;
     });
@@ -1481,7 +1553,7 @@ export const updateReproceso = callable.https.onCall(async (data: any, context: 
     // ✅ FIX #5: Actualizar también la presencia en la colección items para mantener sincronización
     if (foundPresenceId) {
       const itemRef = db.collection('items').doc(foundPresenceId);
-      tx.update(itemRef, { quantity, unitCost });
+      tx.update(itemRef, cambios);
     }
 
     // ✅ FIX #3: Sincronizar aggregate

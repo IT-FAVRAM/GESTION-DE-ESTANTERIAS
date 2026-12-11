@@ -32,6 +32,8 @@ export const SECTION_DISPLAY_NAMES: Record<WarehouseSection, string> = {
 export const SHELF_TO_SECTION: Record<string, WarehouseSection> = {
   PRE: 'PRENSAS_MECANIZADO',
   MEC: 'PRENSAS_MECANIZADO',
+  MT1: 'PRENSAS_MECANIZADO',
+  MT2: 'PRENSAS_MECANIZADO',
   PLE: 'PLEGADORA',
   RPL: 'AUTOPLEGADORA',
   SOL: 'SOLDADURA',
@@ -50,9 +52,6 @@ export const SHELF_TO_SECTION: Record<string, WarehouseSection> = {
   CAM: 'AUTOPLEGADORA',
   CRP: 'AUTOPLEGADORA',
   ARO: 'AUTOPLEGADORA',
-  // Materiales de Mecanizado: los ve el jefe de la sección además del botón MATERIALES del kiosko.
-  MT1: 'PRENSAS_MECANIZADO',
-  MT2: 'PRENSAS_MECANIZADO',
 };
 
 /**

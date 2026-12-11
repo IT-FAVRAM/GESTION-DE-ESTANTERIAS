@@ -8,6 +8,7 @@
         "deploy": "firebase deploy --only functions",
         "logs": "firebase functions:log",
         "report:users-push": "npm run build && node lib/scripts/generate_report.js",
+        "test": "npm run build && node --test tests/*.cjs",
         "test:seguridad": "npm run build && node --test tests/device_security.test.cjs tests/operacion_unica.test.cjs"
     },
     "engines": {

@@ -7,12 +7,12 @@ import type { AuthMethod } from '../auth/authTypes';
 // / shelfOperate) ya valida por rol ['CALIDAD','ADMIN','SUPERADMIN']. Antes se
 // exigía authMethod==='email', lo que bloqueaba a CALIDAD cuando su sesión no
 // quedaba marcada como 'email' (ver l.gil/e.sancetta/r.mendieta).
+// Decisión de Dani (02/12/2026): la app NO muestra lo que valen las piezas, a nadie.
+// Las pantallas siguen preguntando por este permiso; devolver siempre false las deja sin importes.
 export const canViewReprocessCosts = (
-  role: UserRole | null,
+  _role: UserRole | null,
   _authMethod: AuthMethod | null,
-): boolean => {
-  return role === 'CALIDAD' || role === 'ADMIN' || role === 'SUPERADMIN';
-};
+): boolean => false;
 
 export const canEditReprocesses = (
   role: UserRole | null,

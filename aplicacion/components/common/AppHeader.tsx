@@ -26,8 +26,6 @@ export interface AppHeaderProps {
   centerOverflowVisible?: boolean;
   /** Botones extra a la derecha, antes de Salir (p.ej. RECOGIDAS). */
   right?: React.ReactNode;
-  /** Botón de chat inline (roles autorizados). */
-  chatButton?: React.ReactNode;
   /** Botón ℹ️ de info de dispositivo (kiosko). */
   onInfo?: () => void;
   /** Cierra sesión. Si se pasa onBack, se ignora y se muestra "‹ Volver". */
@@ -43,7 +41,6 @@ const AppHeader: React.FC<AppHeaderProps> = ({
   center,
   centerOverflowVisible = false,
   right,
-  chatButton,
   onInfo,
   onLogout,
   onBack,
@@ -69,9 +66,8 @@ const AppHeader: React.FC<AppHeaderProps> = ({
         </div>
       )}
 
-      {/* Chat + acciones derechas + Salir */}
+      {/* Acciones derechas + Salir */}
       <div className={`flex items-center flex-shrink-0 ${touch ? 'gap-2' : 'gap-1'}`}>
-        {chatButton}
         {right}
         {onInfo && (
           <button

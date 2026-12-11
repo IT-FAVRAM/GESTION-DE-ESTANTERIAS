@@ -29,11 +29,13 @@ const CameraOCRScanner = React.lazy(() => import('../common/CameraOCRScanner'));
 const QRScanner = React.lazy(() => import('../common/QRScanner'));
 import RetirarArticleList from '../kiosk/RetirarArticleList';
 import RetirarCellModal from '../kiosk/RetirarCellModal';
+import RetiroHuecoModal from './RetiroHuecoModal';
 import HistoryModal from '../kiosk/HistoryModal';
 import MoverArticleList from '../kiosk/MoverArticleList';
 import MoverPresencePicker from './MoverPresencePicker';
 import ReprocesosUbicacionModal from '../kiosk/ReprocesosUbicacionModal';
 import ReprocesosEditor from '../kiosk/ReprocesosEditor';
+import MaterialItemActions from '../kiosk/MaterialItemActions';
 import RecogidaModal from '../kiosk/RecogidaModal';
 import TraerArticuloModal from '../kiosk/TraerArticuloModal';
 import CarretilleroPicker from '../carretillero/CarretilleroPicker';
@@ -48,7 +50,7 @@ import OperativeKpiStrip from './OperativeKpiStrip';
 import OperativeShelfSidebar from './OperativeShelfSidebar';
 import LocationPhotoGallery from '../common/LocationPhotoGallery';
 import PhotoCarousel from '../common/PhotoCarousel';
-import { SHELF_DEFINITIONS } from '../../lib/firestoreSchema';
+import { SHELF_DEFINITIONS, isMaterialShelf } from '../../lib/firestoreSchema';
 import { parseScanInput, parseScanInputLenient } from '../../lib/qrParser';
 import { validateContiguity } from '../../lib/contiguityValidator';
 import { useScannerCapture } from '../../hooks/useScannerCapture';
@@ -58,7 +60,6 @@ import { useOperativeKeyboardShortcuts } from '../../hooks/useOperativeKeyboardS
 import type { GlobalSearchResult } from '../../hooks/useGlobalSearchWithCache';
 import type { RoleOperativeConfig } from '../../lib/operative/operativeConfig';
 import type { UseOperativeShelfReturn } from '../../hooks/useOperativeShelf';
-import { formatDecimal } from '../../lib/numberFormat';
 
 interface OperativeShelfAreaProps {
   engine: UseOperativeShelfReturn;
@@ -148,6 +149,7 @@ const OperativeShelfArea: React.FC<OperativeShelfAreaProps> = ({ engine, config,
     setShowRetirarArticleList, setShowMoverArticleList, setSectionPicker, setScanMethodPickerOpen,
     scanArticleOnly,
     enableScanTray, trayItems, addToTray, removeFromTray, clearTray, ubicarTray, retirarTray, removeBatchArticle,
+    enableQrHueco, escaneo,
     requestDeliveryToSection,
   } = engine;
 
@@ -323,10 +325,18 @@ const OperativeShelfArea: React.FC<OperativeShelfAreaProps> = ({ engine, config,
     showMoverArticleList || !!reprocesosCell || showReprocesosUbicacionModal || showOFQuestion ||
     showAddShelfModal || showCameraQR || showCameraOCR || showBarcodeForm || !!traerResult;
 
+  // Carretillero: la pistola también lee el QR de los huecos. Sigue escuchando con un hueco abierto para
+  // retirar, y con "Ubicar" pulsado mientras espera el hueco (artículo ya leído y el campo de escaneo cerrado).
+  const esperandoHueco = !!enableQrHueco && action === 'ubicar' && !scannerActive && !anyModalOpen
+    && (!!scanData || batchArticles.length > 0);
   useScannerCapture({
-    active: !!enableScanTray && action === 'idle' && !anyModalOpen,
-    onScan: addToTray,
+    active: (!!enableScanTray && action === 'idle' && !anyModalOpen) || !!escaneo.retiro || esperandoHueco,
+    onScan: enableQrHueco ? escaneo.alEscanear : addToTray,
   });
+  const retiro = escaneo.retiro;
+  const itemsRetiro = retiro && retiro.shelfCode === shelfCode && !loading
+    ? (locations.find((l) => l.position === retiro.position)?.items ?? [])
+    : null;
 
   // Ubicar con pistola: lee la hoja de ruta sin necesidad de foco en ningún campo.
   const pistolaActive = batchMode && action === 'ubicar' && batchMethod === 'pistola' &&
@@ -829,6 +839,8 @@ const OperativeShelfArea: React.FC<OperativeShelfAreaProps> = ({ engine, config,
         />
       )}
 
+      <RetiroHuecoModal hueco={retiro} items={itemsRetiro} procesando={escaneo.procesando} onClose={escaneo.cerrarRetiro} />
+
       <RetirarCellModal
         open={showRetirarCellModal}
         position={retirarCellPosition}
@@ -1129,12 +1141,28 @@ const OperativeShelfArea: React.FC<OperativeShelfAreaProps> = ({ engine, config,
                       )}
                     </div>
                     {item.orderFab && <p className="text-[12px] font-bold font-mono text-cyan-700 leading-tight break-all">{item.orderFab}</p>}
-                    {reprocesosCosts && item.quantity != null && item.unitCost != null && item.unitCost > 0 && (
-                      <p className="text-[11px] text-amber-600 font-mono mt-0.5">{item.quantity} ud · {formatDecimal(item.unitCost, 2)} €/ud</p>
+                    {item.quantity != null && item.quantity > 0 && (
+                      <p className="text-[11px] text-amber-600 font-mono mt-0.5">{item.quantity} ud</p>
                     )}
                     <p className="text-[11px] text-slate-500 mt-1 break-words">
                       {item.locatedByName}{item.locatedAt ? ` · ${new Date(item.locatedAt).toLocaleString('es-ES', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })}` : ''}
                     </p>
+                    {isMaterialShelf(shelfCode) && !colorOnly && config.actions.retirar && (
+                      <MaterialItemActions
+                        key={item.presenceId ?? idx}
+                        shelfCode={shelfCode}
+                        position={selectedCell.position}
+                        item={item}
+                        operarioId={operarioId}
+                        operarioName={displayName}
+                        onQuantityChanged={(q) => setSelectedCell((prev) => (prev ? { ...prev, items: prev.items.map((it, i) => (i === idx ? { ...it, quantity: q } : it)) } : null))}
+                        onRemoved={() => setSelectedCell((prev) => {
+                          if (!prev) return null;
+                          const items = prev.items.filter((_, i) => i !== idx);
+                          return items.length === 0 ? null : { ...prev, items };
+                        })}
+                      />
+                    )}
                   </div>
                 ))
               )}

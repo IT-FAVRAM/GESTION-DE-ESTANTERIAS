@@ -67,12 +67,6 @@ metadata:
 📦 urgent_alerts/
   ├─ {alertId}           → Alert: title, message, resolved, owner, createdAt
 
-📦 conversations/ (private admin rooms)
-  ├─ {conversationId}    → Conversation: participants, messages, topic
-
-📦 chat/
-  ├─ {messageId}         → Message: text, sender, timestamp, role, likes
-
 📦 dispositivos/
   ├─ {deviceId}          → Device: userId, type, ipAddress, lastActivity
 
@@ -113,7 +107,6 @@ metadata:
 | `useAuth` | Auth state + capabilities resolution |
 | `usePickupQueue` | Órdenes de compra/entrega |
 | `useUrgentAlerts` | Alertas urgentes con resolved flag |
-| `usePinnedUrgencies` | Avisos fijados (sticky banner) |
 | `useHistory` | Auditoría de operaciones |
 | `useCarts` | Estado de carros (CARRETILLERO) |
 | `useInventoryOperations` | Batch operations (Excel import/export) |
@@ -121,7 +114,6 @@ metadata:
 
 ### Notificaciones
 - **FCM Triggers**: 5 eventos → notificaciones push
-- **Chat**: Salas privadas (conversations/) + canal general (chat/)
 - **Urgentes**: urgent_alerts/ + auto-dismiss
 - **Sistema**: Notificaciones de estado de operaciones
 
@@ -216,21 +208,6 @@ UI: Sticky Teams banner (10s)
 User puede resolver (resolved: true)
   ↓
 Auto-dismissed (closed)
-```
-
----
-
-### 5️⃣ CHAT MULTICANAL
-
-```
-Mensaje en chat/
-  ↓
-Si sender=CALIDAD → visible en conversations/ privado + chat/
-Si sender=OPERARIO → solo en chat/
-  ↓
-FCM notification (4 roles)
-  ↓
-Rules: 4 roles en chat/, solo ADMIN/CALIDAD en conversations/
 ```
 
 ---

@@ -38,20 +38,6 @@ export {
 } from './production';
 
 export {
-  chatSendMessage,
-} from './chat';
-
-export {
-  setPinnedUrgency,
-  removePinnedUrgency,
-} from './urgency';
-
-export {
-  chatCreateConversation,
-  chatSendConversationMessage,
-} from './conversations';
-
-export {
   createUrgentAlert,
   resolveUrgentAlert,
   deleteUrgentAlert,
@@ -81,7 +67,3 @@ export {
   onLocationDeleted,
 } from './photos';
 
-export {
-  speedTest,
-  ping,
-} from './speedTest';

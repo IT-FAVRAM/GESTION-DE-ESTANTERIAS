@@ -33,7 +33,7 @@ Todo lo que cambiaría algo para los usuarios está en la sección 5 como propue
 | `aplicacion/hooks/useInitializeCriticalData.ts` | Sin lectura completa de `items` (el listener de items activos rellena la misma caché). Se mantiene la precarga offline de estanterías, ubicaciones y configuración, con 5 s de retraso, leyendo `shelves` una sola vez y sin copiarla a localStorage (nadie la leía de ahí). |
 | `aplicacion/lib/offline/bidirectionalSync.ts` | La caché de items del buscador offline se guarda como mucho cada 2 s con el último dato (el primero, al momento). Las copias viejas `wms-shelves/config/locations-cache` se borran al iniciar sesión. |
 | `aplicacion/vite.config.ts` | En producción se quitan `console.log` y `console.debug` (sacaban la sesión y los QR leídos por consola). |
-| `aplicacion/lib/firebase/index.ts`, `components/app/SetUrgencyModal.tsx` | La app llama a las funciones en `europe-west1`. |
+| `aplicacion/lib/firebase/index.ts` | La app llama a las funciones en `europe-west1`. |
 | `servidor/src/regions.ts` (nuevo) y las 29 funciones `onCall` | Se despliegan en `us-central1` y `europe-west1` a la vez. Los 8 disparadores de Firestore, las 2 tareas programadas y las 2 funciones HTTP no se tocan (en dos regiones se ejecutarían dos veces). |
 | `servidor/src/ocr.ts` | El SDK de Vision se cargan solo al usarlos. `maxInstances: 5` por región (10 en total) como tope de coste. |
 | `.gitignore` | Ignora `**/.env`, `**/.env.local`, `**/.env.*.local`. |
@@ -83,7 +83,7 @@ quitar `'us-central1'` de `CALLABLE_REGIONS` en `servidor/src/regions.ts` y desp
 | ALTA | `storage.rules`: cualquier sesión, también anónima, puede leer, subir y borrar fotos; admite SVG. | Cambia quién puede subir fotos. |
 | ALTA | OCR y conteo sin límite por usuario ni App Check (riesgo de factura). Ya tienen tope de instancias. | App Check exige registrar la app y los kioskos. |
 | MEDIA | `resolveLoginEmail` sin sesión (enumeración de usuarios); contraseña probada en minúsculas y mayúsculas. | Cambia el inicio de sesión. |
-| MEDIA | El `operarioId` del payload sustituye al actor real en el historial; chat con `senderRole` puesto por el cliente; jefes que editan notas de otras secciones; claim `validatedDevice` que nunca se retira. | Cambian permisos o atribuciones. |
+| MEDIA | El `operarioId` del payload sustituye al actor real en el historial; jefes que editan notas de otras secciones; claim `validatedDevice` que nunca se retira. | Cambian permisos o atribuciones. |
 | MEDIA | CSP. Empezar en modo solo informe. | Puede romper la cámara o Firebase si está mal. |
 | Rendimiento | `minInstances: 1` en `shelfOperate` (sin arranques en frío) y más memoria. | Coste fijo mensual. |
 | Rendimiento | Un solo `useAuth` compartido (hoy 4 instancias y 4 llamadas a `resolveDeviceConfig` al arrancar); quitar el `getDoc` previo a cada operación; `React.memo` en la rejilla; fuentes alojadas en local. | Más riesgo de regresión o requieren descargar ficheros; mejor en una segunda fase con pruebas en un kiosko. |

@@ -93,7 +93,7 @@ metadata:
 ### ADMIN
 - Todas las estanterías + config
 - Usuarios, dispositivos, kiosks
-- Alertas urgentes, chat
+- Alertas urgentes
 - Excel export/import
 
 ### SUPERADMIN
@@ -128,7 +128,6 @@ metadata:
 
 ### CALIDAD + FCM Notifications
 - Solo si auth=email recibe notificaciones de costos/reprocesos
-- Accede a `conversations/` privadas (chat interno)
 
 ---
 

@@ -7,8 +7,6 @@ import React from 'react';
 import { Camera } from 'lucide-react';
 import type { ShelfLocationState } from '../../hooks/useShelf';
 import { isReprocesosLocation } from '../../lib/firestoreSchema';
-import { formatEuros } from '../../lib/api/reprocesosApi';
-import { formatDecimal } from '../../lib/numberFormat';
 
 export interface CellDragData {
   articleCode: string;
@@ -313,14 +311,6 @@ const ShelfGridCell: React.FC<ShelfGridCellProps> = ({
     );
   }
 
-  if (isReproces && showReprocessCosts && !badgeEl) {
-    badgeEl = (
-      <span className="px-1.5 py-0.5 text-xs font-black bg-amber-500/20 text-amber-300 border border-amber-400/20 rounded-md shrink-0">
-        €
-      </span>
-    );
-  }
-
   // For multi-item cells, drag is per-item (not the whole card)
   const multiItem = itemCount > 1;
 
@@ -343,26 +333,14 @@ const ShelfGridCell: React.FC<ShelfGridCellProps> = ({
           <Camera className="w-2.5 h-2.5" strokeWidth={2.5} aria-hidden />{location.photos.length > 1 ? <span className="tabular-nums">{location.photos.length}</span> : null}
         </span>
       )}
-      {/* REPROCESOS: Importe total en esquina superior derecha (si showReprocessCosts) */}
-      {isReproces && showReprocessCosts && location && (() => {
-        const totalImporte = location.items.reduce((sum, item) => {
-          const qty = item.quantity ?? 0;
-          const cost = item.unitCost ?? 0;
-          return sum + (qty * cost);
-        }, 0);
+      {/* REPROCESOS: piezas totales en la esquina superior derecha */}
+      {isReproces && location && (() => {
         const totalQuantity = location.items.reduce((sum, item) => sum + (item.quantity ?? 0), 0);
-        return totalImporte > 0 || totalQuantity > 0 ? (
+        return totalQuantity > 0 ? (
           <div className="absolute top-2 right-2 flex flex-col items-end gap-1 z-10">
-            {totalImporte > 0 && (
-              <div className="px-2 py-1 rounded-lg bg-amber-500 text-amber-950 text-xs font-black shadow-lg border border-amber-300/50">
-                {formatEuros(totalImporte)}
-              </div>
-            )}
-            {totalQuantity > 0 && (
-              <span className="px-1.5 py-0.5 rounded-md bg-purple-600/40 text-purple-200 text-xs font-bold border border-purple-400/50">
-                {totalQuantity} ud
-              </span>
-            )}
+            <span className="px-1.5 py-0.5 rounded-md bg-purple-600/40 text-purple-200 text-[11px] font-bold border border-purple-400/50">
+              {totalQuantity} ud
+            </span>
           </div>
         ) : null;
       })()}
@@ -405,9 +383,9 @@ const ShelfGridCell: React.FC<ShelfGridCellProps> = ({
             <p className={`text-xs font-bold font-mono leading-tight [overflow-wrap:anywhere] tabular-nums ${ofCls}`}>
               {item.orderFab}
             </p>
-            {showReprocessCosts && item.quantity != null && item.unitCost != null && item.unitCost > 0 && (
-              <p className="text-xs text-amber-300 font-mono mt-0.5 leading-tight tabular-nums">
-                {item.quantity} ud · {formatDecimal(item.unitCost, 2)} €/ud
+            {isReproces && item.quantity != null && item.quantity > 0 && (
+              <p className="text-[11px] text-amber-300 font-mono mt-0.5 leading-tight tabular-nums">
+                {item.quantity} ud
               </p>
             )}
             <p className="text-xs text-slate-300/85 mt-0.5 leading-tight break-words">

@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { unaSolaVez: ejecutarUnaVez } = require('../lib/src/operacionUnica');
+const { unaSolaVez: ejecutarUnaVez } = require('../lib/operacionUnica');
 
 // Firestore falso: solo lo que usa unaSolaVez (create / get / update / delete sobre _ops).
 const docs = new Map();

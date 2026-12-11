@@ -25,7 +25,6 @@ CREATE TABLE IF NOT EXISTS Stock (
     Articulo    TEXT    NOT NULL CHECK (length(Articulo) BETWEEN 1 AND 40),
     Orden       TEXT    NOT NULL DEFAULT '' CHECK (length(Orden) <= 20),
     Cantidad    INTEGER CHECK (Cantidad > 0),
-    Coste       REAL    CHECK (Coste >= 0),
     Operario    TEXT,                       -- número de operario de Solmicro (IDOperario)
     OperarioAprox INTEGER NOT NULL DEFAULT 0 CHECK (OperarioAprox IN (0, 1)),
     Usuario     TEXT    NOT NULL,
