@@ -35,6 +35,7 @@ import MoverArticleList from '../kiosk/MoverArticleList';
 import MoverPresencePicker from './MoverPresencePicker';
 import ReprocesosUbicacionModal from '../kiosk/ReprocesosUbicacionModal';
 import ReprocesosEditor from '../kiosk/ReprocesosEditor';
+import MaterialItemActions from '../kiosk/MaterialItemActions';
 import RecogidaModal from '../kiosk/RecogidaModal';
 import TraerArticuloModal from '../kiosk/TraerArticuloModal';
 import CarretilleroPicker from '../carretillero/CarretilleroPicker';
@@ -49,7 +50,7 @@ import OperativeKpiStrip from './OperativeKpiStrip';
 import OperativeShelfSidebar from './OperativeShelfSidebar';
 import LocationPhotoGallery from '../common/LocationPhotoGallery';
 import PhotoCarousel from '../common/PhotoCarousel';
-import { SHELF_DEFINITIONS } from '../../lib/firestoreSchema';
+import { SHELF_DEFINITIONS, isMaterialShelf } from '../../lib/firestoreSchema';
 import { parseScanInput, parseScanInputLenient } from '../../lib/qrParser';
 import { validateContiguity } from '../../lib/contiguityValidator';
 import { useScannerCapture } from '../../hooks/useScannerCapture';
@@ -1107,6 +1108,22 @@ const OperativeShelfArea: React.FC<OperativeShelfAreaProps> = ({ engine, config,
                     <p className="text-[11px] text-slate-500 mt-1 break-words">
                       {item.locatedByName}{item.locatedAt ? ` · ${new Date(item.locatedAt).toLocaleString('es-ES', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })}` : ''}
                     </p>
+                    {isMaterialShelf(shelfCode) && !colorOnly && config.actions.retirar && (
+                      <MaterialItemActions
+                        key={item.presenceId ?? idx}
+                        shelfCode={shelfCode}
+                        position={selectedCell.position}
+                        item={item}
+                        operarioId={operarioId}
+                        operarioName={displayName}
+                        onQuantityChanged={(q) => setSelectedCell((prev) => (prev ? { ...prev, items: prev.items.map((it, i) => (i === idx ? { ...it, quantity: q } : it)) } : null))}
+                        onRemoved={() => setSelectedCell((prev) => {
+                          if (!prev) return null;
+                          const items = prev.items.filter((_, i) => i !== idx);
+                          return items.length === 0 ? null : { ...prev, items };
+                        })}
+                      />
+                    )}
                   </div>
                 ))
               )}

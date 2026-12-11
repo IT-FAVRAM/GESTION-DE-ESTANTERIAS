@@ -744,6 +744,55 @@ const ejecutarShelfOperate = async (data: any, actor: Awaited<ReturnType<typeof 
     return { ok: true, positions: [position] };
   }
 
+  // Cambiar la cantidad de piezas de un artículo ya ubicado (estanterías de materiales MT1/MT2).
+  if (op === 'editarCantidad') {
+    const position = String(payload?.position || '').trim();
+    const cantidad = Number(payload?.cantidad);
+    if (!articleCode || !position) {
+      throw new functions.https.HttpsError('invalid-argument', 'Datos incompletos para cambiar la cantidad.');
+    }
+    if (!Number.isInteger(cantidad) || cantidad < 1 || cantidad > 999999) {
+      throw new functions.https.HttpsError('invalid-argument', 'La cantidad debe ser un número entero entre 1 y 999999.');
+    }
+    assertHuecoExiste(shelfCode, position);
+    const physShelf = physicalShelfFor(shelfCode, position);
+    const locRef = db.collection('shelves').doc(physShelf).collection('locations').doc(position);
+    const twinLocRef = twinLocRefFor(db, physShelf, position);
+    const payloadPresenceId = String(payload?.presenceId || '').trim();
+
+    await db.runTransaction(async (tx) => {
+      const [locSnap, twinSnap] = await Promise.all([
+        tx.get(locRef),
+        twinLocRef ? tx.get(twinLocRef) : Promise.resolve(undefined),
+      ]);
+      if (!locSnap.exists) throw new functions.https.HttpsError('not-found', 'Ubicacion no encontrada.');
+
+      const items = ((locSnap.data() as any).items || []) as any[];
+      const itemIndex = items.findIndex((i: any) => {
+        if (payloadPresenceId && i.presenceId) return i.presenceId === payloadPresenceId;
+        return normalize(i.articleCode) === normalize(articleCode) && normalize(i.orderFab) === normalize(orderFab);
+      });
+      if (itemIndex === -1) throw new functions.https.HttpsError('not-found', 'Articulo no encontrado en esta ubicacion.');
+
+      const presenceId = items[itemIndex].presenceId as string | undefined;
+      const presenceRef = presenceId ? db.collection('items').doc(presenceId) : null;
+      const presenceSnap = presenceRef ? await tx.get(presenceRef) : undefined;
+
+      const newItems = items.map((i: any, idx: number) => (idx === itemIndex ? { ...i, quantity: cantidad } : i));
+      tx.set(locRef, { position, items: newItems, isEmpty: false }, { merge: true });
+      if (twinLocRef && twinSnap?.exists) {
+        const twinItems = (((twinSnap as any).data()?.items || []) as any[])
+          .map((i: any) => (presenceId && i.presenceId === presenceId ? { ...i, quantity: cantidad } : i));
+        tx.set(twinLocRef, { position, items: twinItems, isEmpty: twinItems.length === 0 }, { merge: true });
+      }
+      if (presenceRef && presenceSnap?.exists) tx.update(presenceRef, { quantity: cantidad });
+
+      writeHistory(tx, { action: 'EDITAR_CANTIDAD', articleCode, orderFab, fromLocation: `${physShelf}-${position}`, toLocation: `${physShelf}-${position}`, quantity: cantidad, shelfCode, operarioId, operarioName });
+    });
+
+    return { ok: true, positions: [position] };
+  }
+
   if (op === 'mover') {
     // Cambiar de hueco DENTRO de la misma estantería. PRE (Prensas) y MEC
     // (Mecanizado) son la misma estantería física: se puede mover entre ellas.
