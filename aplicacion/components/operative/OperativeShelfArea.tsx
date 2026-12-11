@@ -35,7 +35,8 @@ import MoverArticleList from '../kiosk/MoverArticleList';
 import MoverPresencePicker from './MoverPresencePicker';
 import ReprocesosUbicacionModal from '../kiosk/ReprocesosUbicacionModal';
 import ReprocesosEditor from '../kiosk/ReprocesosEditor';
-import MaterialItemActions from '../kiosk/MaterialItemActions';
+import MaterialItemEditor from '../kiosk/MaterialItemEditor';
+import MaterialUbicarModal from '../kiosk/MaterialUbicarModal';
 import RecogidaModal from '../kiosk/RecogidaModal';
 import TraerArticuloModal from '../kiosk/TraerArticuloModal';
 import CarretilleroPicker from '../carretillero/CarretilleroPicker';
@@ -125,6 +126,7 @@ const OperativeShelfArea: React.FC<OperativeShelfAreaProps> = ({ engine, config,
     pendingRetirarQueue, finalizeRetirarQueue,
     showMoverArticleList,
     showReprocesosUbicacionModal, reprocesosCell, setReprocesosCell,
+    showMaterialForm, handleMaterialForm,
     pendingCell,
     showOFQuestion, handleOFAnswer, handleOFCancel, handleCellFirstConfirmPositions,
     sectionPicker, reubicarCtx, reubicarNeeded,
@@ -1010,6 +1012,8 @@ const OperativeShelfArea: React.FC<OperativeShelfAreaProps> = ({ engine, config,
         onClose={() => { engine.setShowReprocesosUbicacionModal(false); cancelAction(); }}
       />
 
+      <MaterialUbicarModal open={showMaterialForm} onConfirm={handleMaterialForm} onCancel={cancelAction} />
+
       {/* Reprocesos: editor en celda idle (calidad) */}
       {reprocesosCell && (
         <ReprocesosEditor
@@ -1135,7 +1139,7 @@ const OperativeShelfArea: React.FC<OperativeShelfAreaProps> = ({ engine, config,
                 selectedCell.items.map((item, idx) => (
                   <div key={`${item.articleCode}-${item.orderFab}-${idx}`} className={`rounded-xl px-3 py-2.5 border ${item.subcontratacion ? 'bg-orange-50 border-orange-300' : 'bg-slate-50 border-slate-200'}`}>
                     <div className="flex items-start justify-between gap-2">
-                      <p className="text-[15px] font-black font-mono text-slate-900 leading-tight break-all">{item.articleCode}</p>
+                      <p className="text-[15px] font-black font-mono text-slate-900 leading-tight break-all">{item.articleCode || '(sin artículo)'}</p>
                       {item.subcontratacion && (
                         <span className="flex-shrink-0 text-[10px] font-black uppercase tracking-wide px-1.5 py-0.5 rounded bg-orange-500 text-white">Subcon.</span>
                       )}
@@ -1147,15 +1151,15 @@ const OperativeShelfArea: React.FC<OperativeShelfAreaProps> = ({ engine, config,
                     <p className="text-[11px] text-slate-500 mt-1 break-words">
                       {item.locatedByName}{item.locatedAt ? ` · ${new Date(item.locatedAt).toLocaleString('es-ES', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })}` : ''}
                     </p>
-                    {isMaterialShelf(shelfCode) && !colorOnly && config.actions.retirar && (
-                      <MaterialItemActions
+                    {isMaterialShelf(shelfCode) && config.actions.retirar && (
+                      <MaterialItemEditor
                         key={item.presenceId ?? idx}
                         shelfCode={shelfCode}
                         position={selectedCell.position}
                         item={item}
                         operarioId={operarioId}
                         operarioName={displayName}
-                        onQuantityChanged={(q) => setSelectedCell((prev) => (prev ? { ...prev, items: prev.items.map((it, i) => (i === idx ? { ...it, quantity: q } : it)) } : null))}
+                        onEdited={(articleCode, orderFab) => setSelectedCell((prev) => (prev ? { ...prev, items: prev.items.map((it, i) => (i === idx ? { ...it, articleCode, orderFab } : it)) } : null))}
                         onRemoved={() => setSelectedCell((prev) => {
                           if (!prev) return null;
                           const items = prev.items.filter((_, i) => i !== idx);

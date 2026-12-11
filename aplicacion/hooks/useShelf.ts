@@ -20,6 +20,7 @@ import {
   COLLECTIONS,
   getLocationDocId,
   getShelfDefinition,
+  isMaterialShelf,
 } from '../lib/firestoreSchema';
 
 // Re-export so consumers keep working with their existing import paths
@@ -310,14 +311,16 @@ export const useShelf = (shelfCode: string): UseShelfReturn => {
         setError('No hay estanteria o posicion valida para ubicar.');
         return false;
       }
-      if (!articleCode.trim()) {
-        setError('Codigo de articulo es obligatorio para ubicar.');
+      // MT1/MT2 (materiales): artículo y OF son texto libre y el artículo puede ir vacío.
+      const esMaterial = isMaterialShelf(targetShelf);
+      if (esMaterial ? !articleCode.trim() && !orderFab.trim() : !articleCode.trim()) {
+        setError(esMaterial ? 'Escribe el artículo o la OF.' : 'Codigo de articulo es obligatorio para ubicar.');
         return false;
       }
       // CALIDAD (CAL): Permite ubicar sin OF en cualquier posición.
       // SUBCONTRATACIÓN: el código amarillo es el único identificador (sin OF).
       const isCalidadShelf = targetShelf === 'CAL';
-      if (!orderFab.trim() && !isCalidadShelf && !subcontratacion) {
+      if (!orderFab.trim() && !isCalidadShelf && !subcontratacion && !esMaterial) {
         setError('OF (Orden de Fabricación) es obligatoria para ubicar.');
         return false;
       }

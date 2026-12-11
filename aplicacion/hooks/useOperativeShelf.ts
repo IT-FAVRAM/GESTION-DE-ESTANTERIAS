@@ -32,7 +32,7 @@ import { getOperationalSession } from '../lib/operationalSession';
 import { parseCallableError } from '../lib/callableError';
 import { canonicalOrderFab } from '../lib/erp/ofNormalize';
 import { extractBareOfDigits, resolveOfByNumber, type OfCandidate } from '../lib/erp/ofNumberResolver';
-import { isReprocesosLocation, getShelfDefinition } from '../lib/firestoreSchema';
+import { isReprocesosLocation, getShelfDefinition, isMaterialShelf } from '../lib/firestoreSchema';
 import { validateContiguity } from '../lib/contiguityValidator';
 import type { LocationItem } from '../lib/schema/locations';
 import { getLocationDocId } from '../lib/schema/shelves';
@@ -232,6 +232,8 @@ export function useOperativeShelf({
   // Reprocesos cellFirst: seleccionar celda antes de escanear, preguntar si tiene OF
   const [pendingCell, setPendingCell] = useState<ShelfLocationState | null>(null);
   const [showOFQuestion, setShowOFQuestion] = useState(false);
+  // MT1/MT2: formulario de texto libre (artículo opcional, OF sin prefijo) en lugar del escáner.
+  const [showMaterialForm, setShowMaterialForm] = useState(false);
   const [scanArticleOnly, setScanArticleOnly] = useState(false);
 
   // Selector de sección (retirar por sección — carretillero/admin; reubicar — admin)
@@ -363,6 +365,7 @@ export function useOperativeShelf({
     setShowReprocesosUbicacionModal(false);
     setPendingCell(null);
     setShowOFQuestion(false);
+    setShowMaterialForm(false);
     setScanArticleOnly(false);
     setSectionPicker((p) => ({ ...p, open: false }));
     setReubicarCtx(null);
@@ -1126,6 +1129,11 @@ export function useOperativeShelf({
     }
 
     if (next === 'ubicar') {
+      if (isMaterialShelf(shelfCode)) {
+        setAction('ubicar');
+        setShowMaterialForm(true);
+        return;
+      }
       // cellFirst (calidad reprocesos): no scanner al inicio, esperar que el usuario pulse celda
       if (config.reprocesos?.cellFirst) {
         setAction('ubicar');
@@ -2086,6 +2094,12 @@ export function useOperativeShelf({
     }
   };
 
+  /** MT1/MT2: el texto escrito pasa a ser la pieza a ubicar; después se tocan las celdas. */
+  const handleMaterialForm = (articleCode: string, orderFab: string) => {
+    setShowMaterialForm(false);
+    setScanData({ articleCode, orderFab });
+  };
+
   /** Finaliza la retirada con la cola actual (botón "Finalizar" de la barra de estado). */
   const finalizeRetirarQueue = () => { void processRetirarQueue(pendingRetirarQueue); };
 
@@ -2144,6 +2158,7 @@ export function useOperativeShelf({
     pendingRetirarQueue, finalizeRetirarQueue,
     showMoverArticleList,
     showReprocesosUbicacionModal, reprocesosCell, setReprocesosCell,
+    showMaterialForm, handleMaterialForm,
     pendingCell,
     showOFQuestion, handleOFAnswer, handleOFCancel, handleCellFirstConfirmPositions,
     sectionPicker,

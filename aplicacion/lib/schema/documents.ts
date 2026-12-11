@@ -50,7 +50,7 @@ export type HistoryAction =
   | 'RETIRAR'
   | 'RETIRAR_DE_UBICACION'
   | 'MOVER'
-  | 'EDITAR_CANTIDAD'
+  | 'EDITAR_ITEM'
   | 'AVISAR_CARRETILLERO'
   | 'ENVIAR_ALMACEN'
   /** Quitado por administración al poner al día una estantería (scripts/limpiar-estanteria.cjs). */

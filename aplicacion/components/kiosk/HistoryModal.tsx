@@ -33,7 +33,7 @@ const actionLabels: Record<string, { icon: LucideIcon; iconCls: string; label: s
   'UBICAR_MULTI': { icon: MapPin, iconCls: 'text-emerald-600', label: 'Ubicar (lote)', color: 'bg-emerald-50 border-emerald-200' },
   'RETIRAR': { icon: LogOut, iconCls: 'text-red-600', label: 'Retirar', color: 'bg-red-50 border-red-200' },
   'RETIRAR_DE_UBICACION': { icon: LogOut, iconCls: 'text-red-600', label: 'Retirar', color: 'bg-red-50 border-red-200' },
-  'EDITAR_CANTIDAD': { icon: ArrowRightLeft, iconCls: 'text-amber-600', label: 'Cambiar cantidad', color: 'bg-amber-50 border-amber-200' },
+  'EDITAR_ITEM': { icon: ArrowRightLeft, iconCls: 'text-amber-600', label: 'Corregir artículo/OF', color: 'bg-amber-50 border-amber-200' },
   'MOVER': { icon: ArrowRightLeft, iconCls: 'text-blue-600', label: 'Mover', color: 'bg-blue-50 border-blue-200' },
   // Quitado por administración al poner al día la estantería (no fue una salida real).
   'LIMPIEZA_INVENTARIO': { icon: LogOut, iconCls: 'text-slate-500', label: 'Limpieza de inventario', color: 'bg-slate-50 border-slate-200' },
