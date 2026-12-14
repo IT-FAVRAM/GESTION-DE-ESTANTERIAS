@@ -95,6 +95,7 @@ const JefeSeccionOperativo: React.FC<{
           enableShelfSidebar
           hideKpiStrip
           colorOnly
+          switchShelfKeepAction={onShelfChange}
         />
       </main>
 

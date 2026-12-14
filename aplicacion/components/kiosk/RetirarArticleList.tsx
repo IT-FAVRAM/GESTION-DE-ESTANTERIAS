@@ -56,6 +56,9 @@ interface RetirarArticleListProps {
   onConfirm: (items: RetirarItem[]) => void;
   onClose: () => void;
   urgentAlerts?: UrgentAlert[];
+  /** Pestañas para retirar de otra estantería de la sección sin salir de la lista (jefe). */
+  shelfTabs?: { code: string; label: string }[];
+  onShelfTab?: (code: string) => void;
 }
 
 interface RowGroup {
@@ -63,7 +66,7 @@ interface RowGroup {
   rows: RetirarRow[];
 }
 
-const RetirarArticleList: React.FC<RetirarArticleListProps> = ({ locations, shelfCode, onConfirm, onClose, urgentAlerts = [] }) => {
+const RetirarArticleList: React.FC<RetirarArticleListProps> = ({ locations, shelfCode, onConfirm, onClose, urgentAlerts = [], shelfTabs, onShelfTab }) => {
   const items = useMemo<RetirarItem[]>(() => {
     const result: RetirarItem[] = [];
     let globalIndex = 0;
@@ -160,6 +163,9 @@ const RetirarArticleList: React.FC<RetirarArticleListProps> = ({ locations, shel
 
   // Claves de lo escaneado, la más reciente primero: suben al principio de la lista.
   const [scanned, setScanned] = useState<string[]>([]);
+
+  // Al cambiar de estantería con las pestañas, no arrastrar la selección anterior.
+  useEffect(() => { setSelected(new Set()); setScanned([]); }, [shelfCode]);
 
   const toggle = useCallback((key: string) => {
     setScanned((prev) => prev.filter((k) => k !== key));
@@ -334,6 +340,21 @@ const RetirarArticleList: React.FC<RetirarArticleListProps> = ({ locations, shel
           ✕ Cancelar
         </button>
       </div>
+
+      {shelfTabs && shelfTabs.length > 1 && onShelfTab && (
+        <div className="flex gap-2 overflow-x-auto px-4 py-2 border-b border-slate-800">
+          {shelfTabs.map((t) => (
+            <button
+              key={t.code}
+              type="button"
+              onClick={() => onShelfTab(t.code)}
+              className={`shrink-0 min-h-[40px] px-4 rounded-xl text-sm font-black active:scale-95 transition-all ${t.code === shelfCode ? 'bg-sky-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {items.length === 0 ? (
         <div className="flex-1 flex flex-col items-center justify-center text-center px-6">

@@ -51,7 +51,8 @@ import OperativeKpiStrip from './OperativeKpiStrip';
 import OperativeShelfSidebar from './OperativeShelfSidebar';
 import LocationPhotoGallery from '../common/LocationPhotoGallery';
 import PhotoCarousel from '../common/PhotoCarousel';
-import { SHELF_DEFINITIONS, isMaterialShelf } from '../../lib/firestoreSchema';
+import { SHELF_DEFINITIONS, isMaterialShelf, getSectionForShelf } from '../../lib/firestoreSchema';
+import { getShelfDisplayName } from '../../lib/shelfDisplayNames';
 import { parseScanInput, parseScanInputLenient } from '../../lib/qrParser';
 import { validateContiguity } from '../../lib/contiguityValidator';
 import { useScannerCapture } from '../../hooks/useScannerCapture';
@@ -98,6 +99,8 @@ interface OperativeShelfAreaProps {
   compactSearch?: boolean;
   /** Kiosko: ocupado en rojo y vacío en verde, sin códigos. */
   colorOnly?: boolean;
+  /** Jefe: cambia de estantería sin cancelar la acción en curso (pestañas de la lista de retirar). */
+  switchShelfKeepAction?: (code: string) => void;
 }
 
 const padPos = (p: string) => parseInt(p, 10);
@@ -110,7 +113,7 @@ const positionNumber = (posStr: string): string => {
   return Number.isNaN(n) ? raw : String(n);
 };
 
-const OperativeShelfArea: React.FC<OperativeShelfAreaProps> = ({ engine, config, setShelfCode, fullscreenGrid = true, forceSingleBlock = false, userSection = null, accessibleShelves = null, enableShelfSidebar = false, searchPortalTarget = null, fitHeight = false, hideKpiStrip = false, compactSearch = false, colorOnly = false }) => {
+const OperativeShelfArea: React.FC<OperativeShelfAreaProps> = ({ engine, config, setShelfCode, fullscreenGrid = true, forceSingleBlock = false, userSection = null, accessibleShelves = null, enableShelfSidebar = false, searchPortalTarget = null, fitHeight = false, hideKpiStrip = false, compactSearch = false, colorOnly = false, switchShelfKeepAction }) => {
   const {
     operarioId, displayName,
     action, scanData, selectedPositions, scannerActive, processing, feedback, dismissFeedback,
@@ -319,6 +322,15 @@ const OperativeShelfArea: React.FC<OperativeShelfAreaProps> = ({ engine, config,
       target,
     );
   }, [traerResult, traerCarretillero, resetTraerFlow, requestDeliveryToSection]);
+
+  // Retirar: si la sección incluye estanterías de materiales (MT1/MT2), la lista ofrece pestañas
+  // para retirar de ellas sin salir del flujo.
+  const retirarTabs = React.useMemo(() => {
+    if (!switchShelfKeepAction || !accessibleShelves) return undefined;
+    const section = getSectionForShelf(shelfCode);
+    const mismas = accessibleShelves.filter((c) => getSectionForShelf(c) === section);
+    return mismas.some(isMaterialShelf) ? mismas.map((code) => ({ code, label: getShelfDisplayName(code) })) : undefined;
+  }, [switchShelfKeepAction, accessibleShelves, shelfCode]);
 
   // Detector de pistola global (scan-first): activo solo en idle y sin modales abiertos.
   const anyModalOpen =
@@ -838,6 +850,8 @@ const OperativeShelfArea: React.FC<OperativeShelfAreaProps> = ({ engine, config,
           onConfirm={handleRetirarArticleListConfirm}
           onClose={() => { setShowRetirarArticleList(false); cancelAction(); }}
           urgentAlerts={urgentAlerts}
+          shelfTabs={retirarTabs}
+          onShelfTab={switchShelfKeepAction}
         />
       )}
 
